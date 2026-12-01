@@ -83,9 +83,9 @@ Exporte os arquivos e copie para uma pasta do Mac (o `-L` copia o arquivo de ver
 ```sh
 # na máquina Linux (OrbStack)
 pmbootstrap export
-mkdir -p /Users/SEU_USUARIO/phonelab-imagem
-cp -L /tmp/postmarketOS-export/* /Users/SEU_USUARIO/phonelab-imagem/ 2>/dev/null
-ls -lh /Users/SEU_USUARIO/phonelab-imagem/
+mkdir -p /Users/SEU_USUARIO_DO_MAC/phonelab-imagem
+cp -L /tmp/postmarketOS-export/* /Users/SEU_USUARIO_DO_MAC/phonelab-imagem/ 2>/dev/null
+ls -lh /Users/SEU_USUARIO_DO_MAC/phonelab-imagem/
 ```
 
 Você vai ver `boot.img`, `lg-hammerhead.img` (o sistema) e, em alguns aparelhos, `lk2nd.img`.

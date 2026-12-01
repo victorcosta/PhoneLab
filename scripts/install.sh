@@ -5,7 +5,7 @@
 # métricas (Netdata) e o painel PhoneLab.
 #
 # Uso (no celular, como root):
-#   wget -qO- https://raw.githubusercontent.com/SEU_USUARIO/phonelab/main/scripts/install.sh | sudo sh
+#   wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh | sudo sh
 #   ou, dentro de um pacote baixado dos Releases:  sudo sh install.sh
 #
 # Opções:
@@ -18,7 +18,7 @@
 
 set -e
 
-REPO="${PHONELAB_REPO:-SEU_USUARIO/phonelab}"
+REPO="${PHONELAB_REPO:-victorcosta/PhoneLab}"
 DOMAIN=""
 VERSION="latest"
 WITH_NETDATA=1

@@ -49,7 +49,7 @@ Roteador ── DNS da rede = celular ──► todos os aparelhos da casa
 1. **Instale o postmarketOS/Nura no celular** — siga os capítulos [1 a 4 do guia](docs/pt-br/README.md).
 2. **No celular, pelo SSH:**
    ```sh
-   wget -qO- https://raw.githubusercontent.com/SEU_USUARIO/phonelab/main/scripts/install.sh | sudo sh
+   wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh | sudo sh
    ```
 3. **No roteador**, coloque o IP do celular como DNS da rede ([capítulo 6](docs/pt-br/06-roteador-e-aparelhos.md)).
 4. Abra **http://phonelab.lan**.

@@ -4,11 +4,11 @@ Um comando prepara tudo. Rode **no celular** (pelo SSH):
 
 ```sh
 # no celular
-wget -qO- https://raw.githubusercontent.com/SEU_USUARIO/phonelab/main/scripts/install.sh | sudo sh
+wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh | sudo sh
 ```
 
 > Prefere ver o script antes de rodar? (Boa prática!) Baixe, leia e rode:
-> `wget https://raw.githubusercontent.com/SEU_USUARIO/phonelab/main/scripts/install.sh && less install.sh && sudo sh install.sh`
+> `wget https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh && less install.sh && sudo sh install.sh`
 
 Opções úteis: `--domain casa.lan` (outro domínio), `--no-netdata` (sem o Netdata), `--version v0.2.0`.
 
