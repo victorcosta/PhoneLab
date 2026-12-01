@@ -75,7 +75,12 @@ IFACE=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="
 IP=$(ip -4 -o addr show "$IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1)
 [ -n "$IP" ] || die "não achei o IP na interface $IFACE. O Wi-Fi está conectado? (nmcli device wifi connect \"REDE\" password \"SENHA\")"
 
-SRC_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo /tmp)"
+# Só usa um binário local quando o script é rodado de dentro de um pacote
+# (sh install.sh). Via pipe (wget … | sh) o $0 é "sh": baixa dos Releases.
+SRC_DIR=""
+case "$0" in
+	*install.sh) SRC_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)" ;;
+esac
 CONF_DIR=/etc/phonelab
 CONF="$CONF_DIR/config.json"
 STATE=/var/lib/phonelab
@@ -248,7 +253,7 @@ DOMAIN=$(sed -n 's/.*"domain": *"\([^"]*\)".*/\1/p' "$CONF" | head -n1)
 [ -n "$DOMAIN" ] || DOMAIN=phonelab.lan
 
 # ------------------------------------------------------------------ 7. binário do painel
-if [ -x "$SRC_DIR/phonelab" ]; then
+if [ -n "$SRC_DIR" ] && [ -x "$SRC_DIR/phonelab" ]; then
 	c_info "Usando o painel deste pacote ($SRC_DIR/phonelab)"
 	BIN_SRC="$SRC_DIR/phonelab"
 else
@@ -335,7 +340,7 @@ cat <<EOF
   Painel:     http://$IP:8090        (sempre funciona)
               http://$DOMAIN         (depois do passo abaixo)
 
-  Falta um passo no roteador:
+  No roteador (se ainda não fez):
     1. Reserve o IP $IP para este aparelho (reserva de DHCP).
     2. Coloque $IP como DNS primário da rede (e deixe o secundário vazio).
 
