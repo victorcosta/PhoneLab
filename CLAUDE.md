@@ -49,10 +49,6 @@ Release: atualizar `CHANGELOG.md`, commit, `git tag vX.Y.Z && git push origin ma
 
 - v0.1.1 publicada e instalada no Nexus (migração da versão de testes "painel" funcionou; download via Releases testado).
 
-## Próximos passos (Fase 2 do roteiro)
+## Backlog
 
-1. Catálogo de apps em arquivos (`catalog/*.yaml` ou JSON) baixado do GitHub, em vez do `catalog` em `apps.go`.
-2. AdGuard e Netdata como apps da loja + assistente de primeiro acesso no próprio painel (senha, DNS, roteador).
-3. Atualização do painel direto dos Releases (botão "verificar atualização"), mantendo o envio manual.
-4. Sites com banco de dados (PHP + SQLite) pelo painel.
-5. HTTPS com certificado da casa (Caddy `tls internal`) — necessário para Vaultwarden e PWA completo no Android.
+As tarefas das próximas fases estão em `docs/BACKLOG.md` (IDs B1–B4 e T1–T44, com prioridade, tamanho, dependências e critério de pronto). Siga a "Ordem sugerida" de lá. Ao concluir uma tarefa, marque os critérios no BACKLOG.md e feche a issue correspondente (`[ID] título`) se ela existir.

@@ -93,6 +93,8 @@ assets/           imagens do README
 
 ## Roteiro
 
+Detalhes, prioridades e critérios de cada tarefa no [backlog](docs/BACKLOG.md).
+
 - [x] Painel, loja de apps, DNS, Caddy, energia, alertas
 - [x] Guia completo em português
 - [ ] Catálogo de apps em arquivos (`catalog/*.yaml`) baixado do GitHub
