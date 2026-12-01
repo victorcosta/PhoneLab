@@ -194,7 +194,7 @@ func installApp(j *Job, a App) error {
 	}
 	j.log("Adicionando %s ao Caddy…", appURL(a.Host))
 	c, _ := readCaddy()
-	if ok, out := applyCaddy(caddyAddSite(c, appURL(a.Host), a.Port)); !ok {
+	if ok, out := applyCaddy(caddyAddSite(c, siteAddr(a.Host), a.Port)); !ok {
 		j.log("Aviso: não consegui atualizar o Caddy: %s", out)
 	} else {
 		j.log("%s", strings.TrimSpace(out))
@@ -217,7 +217,7 @@ func uninstallApp(j *Job, a App, purge bool) {
 	os.Remove(markerPath(a.ID))
 	os.Remove(fmt.Sprintf("/etc/nftables.d/70_app_%s.nft", a.ID))
 	c, _ := readCaddy()
-	if next, changed := caddyRemoveHost(c, appURL(a.Host)); changed {
+	if next, changed := caddyRemoveHost(c, siteAddr(a.Host)); changed {
 		if ok, out := applyCaddy(next); !ok {
 			j.log("Aviso: não consegui atualizar o Caddy: %s", out)
 		} else {
@@ -266,7 +266,7 @@ func startInstall(a App) (*Job, error) {
 			}
 			mockInstalled[a.ID] = true
 			c, _ := readCaddy()
-			applyCaddy(caddyAddSite(c, appURL(a.Host), a.Port))
+			applyCaddy(caddyAddSite(c, siteAddr(a.Host), a.Port))
 			return nil
 		}
 		if err := installApp(j, a); err != nil {
@@ -293,7 +293,7 @@ func handleAppUninstall(w http.ResponseWriter, r *http.Request) {
 			j.log("Serviço parado e removido")
 			delete(mockInstalled, a.ID)
 			c, _ := readCaddy()
-			if next, ok := caddyRemoveHost(c, appURL(a.Host)); ok {
+			if next, ok := caddyRemoveHost(c, siteAddr(a.Host)); ok {
 				applyCaddy(next)
 			}
 			return nil
@@ -343,7 +343,11 @@ func caddyAddSite(content, host string, port int) string {
 			}
 		}
 	}
-	return strings.TrimRight(content, "\n\t ") + fmt.Sprintf("\n\n%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", host, port)
+	addr := host
+	if cfg.HTTPS {
+		addr += ", " + strings.Replace(host, "http://", "https://", 1)
+	}
+	return strings.TrimRight(content, "\n\t ") + fmt.Sprintf("\n\n%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", addr, port)
 }
 
 // remove o bloco cujo cabeçalho contém exatamente esse host
@@ -397,6 +401,9 @@ func syncCaddyFirewall(content string) string {
 	var ports []int
 	for p := range set {
 		ports = append(ports, p)
+	}
+	if cfg.HTTPS {
+		ports = append(ports, 443)
 	}
 	sort.Ints(ports)
 	if len(ports) == 0 {

@@ -1,0 +1,42 @@
+{
+  "id": "vaultwarden",
+  "version": 1,
+  "name": "Vaultwarden",
+  "category": "Senhas",
+  "icon": "key",
+  "desc": "Cofre de senhas compatível com os apps do Bitwarden (iPhone, Android, navegador). Suas senhas ficam no servidor da casa.",
+  "tips": "Precisa do HTTPS da casa ligado (Ajustes) e do certificado instalado no aparelho: abra https://cofre.{domain}. Crie sua conta e depois desligue novos cadastros no painel de administrador (/admin, token no botão Acesso). No app Bitwarden, escolha servidor próprio e use https://cofre.{domain}.",
+  "arch": [
+    "armv7",
+    "arm64",
+    "amd64"
+  ],
+  "ram_mb": 30,
+  "port": 8222,
+  "host": "cofre",
+  "service": "vaultwarden",
+  "min_phonelab": "v0.4.0",
+  "install": [
+    "out=$(apk add -q --no-progress vaultwarden vaultwarden-web-vault 2>&1) || { echo \"$out\"; exit 1; }",
+    "echo \"Pacotes vaultwarden instalados\"",
+    "BIN=$(command -v vaultwarden) || { echo \"Não encontrei o programa vaultwarden\"; exit 1; }",
+    "WEB=/$(apk info -L vaultwarden-web-vault 2>/dev/null | grep -m1 '/index.html$' | sed 's|/index.html$||')",
+    "[ -f \"$WEB/index.html\" ] || { echo \"Não encontrei a interface web do Vaultwarden\"; exit 1; }",
+    "mkuser vaultwarden /var/lib/vaultwarden",
+    "if [ ! -f \"$APPS/vaultwarden.info\" ]; then",
+    "  TOKEN=$(randpass)$(randpass)$(randpass)",
+    "  printf 'Painel de administrador: https://cofre.%s/admin\\nToken: %s\\n' \"$DOMAIN\" \"$TOKEN\" > \"$APPS/vaultwarden.info\"",
+    "  echo \"Token de administrador criado (aparece no botão Acesso)\"",
+    "fi",
+    "TOKEN=$(sed -n 's/^Token: //p' \"$APPS/vaultwarden.info\")",
+    "printf 'ADMIN_TOKEN=%s\\n' \"$TOKEN\" > /var/lib/vaultwarden/.env",
+    "chown vaultwarden /var/lib/vaultwarden/.env; chmod 600 /var/lib/vaultwarden/.env",
+    "UNIT_ENV=\"ROCKET_ADDRESS=0.0.0.0 ROCKET_PORT=8222 DATA_FOLDER=/var/lib/vaultwarden WEB_VAULT_FOLDER=$WEB DOMAIN=https://cofre.$DOMAIN\" unit vaultwarden vaultwarden /var/lib/vaultwarden \"$BIN\""
+  ],
+  "remove": [
+    "dropunit vaultwarden; apk del -q vaultwarden vaultwarden-web-vault >/dev/null 2>&1 || true"
+  ],
+  "purge": [
+    "rm -rf /var/lib/vaultwarden \"$APPS/vaultwarden.info\""
+  ]
+}

@@ -59,9 +59,10 @@ type Config struct {
 	AdGuardWorkdir string     `json:"adguard_workdir"`
 	StateDir       string     `json:"state_dir"`
 	NtfyTopic      string     `json:"ntfy_topic"`
-	Domain         string     `json:"domain"`         // domínio base: painel em <domain>, apps em <app>.<domain>
-	Device         string     `json:"device"`         // perfil de aparelho ("auto" = detectar)
-	Repo           string     `json:"repo,omitempty"` // "dono/repo" dos Releases (forks); vazio = oficial
+	Domain         string     `json:"domain"`          // domínio base: painel em <domain>, apps em <app>.<domain>
+	Device         string     `json:"device"`          // perfil de aparelho ("auto" = detectar)
+	Repo           string     `json:"repo,omitempty"`  // "dono/repo" dos Releases (forks); vazio = oficial
+	HTTPS          bool       `json:"https,omitempty"` // sites também em https:// (certificado da casa)
 	// energia: o painel reaplica estes valores (o kernel volta ao padrão no boot)
 	ChargeLimit80 *bool `json:"charge_limit80,omitempty"` // legado (v ≤ 2026.12.01-3)
 	ChargeLimit   int   `json:"charge_limit,omitempty"`   // % máximo da bateria (50–100)
@@ -373,6 +374,8 @@ type Battery struct {
 	DeviceC   float64 `json:"device_c"` // interior do aparelho; -1 = sem leitura
 	Thermal   string  `json:"thermal"`  // normal | fria | quente (carregador)
 	ChargerOK bool    `json:"charger_online"`
+	HealthPct float64 `json:"health_pct"` // capacidade atual / de fábrica; -1 = sem dado confiável
+	Cycles    int64   `json:"cycles"`     // -1 = sem dado
 }
 
 func readBattery() Battery {
@@ -392,7 +395,7 @@ func nanToNeg(f float64) float64 {
 
 func readBatteryBase() Battery {
 	if mock {
-		return Battery{Present: true, Capacity: int64(70 + 8*math.Sin(float64(time.Now().Unix())/900)), Status: "Charging", Charging: true, VoltageV: 3.93, InputMA: 1200, Limit: chargeLimit(), LimitMode: "software", ChargerOK: true}
+		return Battery{Present: true, Capacity: int64(70 + 8*math.Sin(float64(time.Now().Unix())/900)), Status: "Charging", Charging: true, VoltageV: 3.93, InputMA: 1200, Limit: chargeLimit(), LimitMode: "software", ChargerOK: true, HealthPct: -1, Cycles: -1}
 	}
 	var b Battery
 	c, ok := readInt(batPath("capacity"))
@@ -420,6 +423,17 @@ func readBatteryBase() Battery {
 	}
 	if v, ok := readInt(chgPath("online")); ok {
 		b.ChargerOK = v == 1
+	}
+	b.HealthPct, b.Cycles = -1, -1
+	if h := dev.BatteryHealth; h != nil {
+		full, ok1 := readInt(batPath(h.Full))
+		design, ok2 := readInt(batPath(h.Design))
+		if ok1 && ok2 && full > 0 && design > 0 && full <= design*12/10 { // fora disso o kernel está inventando
+			b.HealthPct = round1(100 * float64(full) / float64(design))
+		}
+		if v, ok := readInt(batPath(h.Cycles)); ok && h.Cycles != "" && v >= 0 {
+			b.Cycles = v
+		}
 	}
 	return b
 }
@@ -1120,6 +1134,12 @@ func main() {
 			os.Exit(catalogCmd(os.Args[2:]))
 		case "app-test":
 			os.Exit(appTestCmd(os.Args[2:]))
+		case "diagnose": // relato do aparelho pelo SSH (sem o painel)
+			loadDevice()
+			fmt.Printf("### Diagnóstico\n```\n%s```\n\n### Rascunho de perfil\n```json\n%s\n```\n", diagReport(), draftProfile())
+			return
+		case "devices":
+			os.Exit(devicesCmd(os.Args[2:]))
 		case "reset-password":
 			os.Exit(resetPasswordCmd(os.Args[2:]))
 		}
@@ -1153,6 +1173,7 @@ func main() {
 	}
 	go historySaver()
 	go powerKeeper()
+	go wgKeeper()
 	go rewriteKeeper()
 	go sampler()
 	go func() {
@@ -1187,6 +1208,13 @@ func main() {
 	mux.HandleFunc("POST /api/caddy/validate", requireAuth(handleCaddyValidate))
 	mux.HandleFunc("POST /api/caddy/apply", requireAuth(handleCaddyApply))
 	mux.HandleFunc("POST /api/battery/limit", requireAuth(handleBatteryLimit))
+	mux.HandleFunc("POST /api/https", requireAuth(handleHTTPS))
+	mux.HandleFunc("GET /api/device/diagnostics", requireAuth(handleDiagnostics))
+	mux.HandleFunc("GET /api/wireguard", requireAuth(handleWG))
+	mux.HandleFunc("POST /api/wireguard", requireAuth(handleWGSetup))
+	mux.HandleFunc("POST /api/wireguard/peers", requireAuth(handleWGAdd))
+	mux.HandleFunc("POST /api/wireguard/peers/{ip}/remove", requireAuth(handleWGRemove))
+	mux.HandleFunc("GET /api/https/root.crt", requireAuth(handleRootCert))
 	registerExtra(mux)
 	mux.Handle("/", files)
 

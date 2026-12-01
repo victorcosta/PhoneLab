@@ -142,8 +142,8 @@ func appTestCmd(args []string) int {
 				return err
 			})
 		})
-		step("Endereço "+appURL(a.Host), func() error {
-			u, err := url.Parse(appURL(a.Host))
+		step("Endereço "+siteAddr(a.Host), func() error {
+			u, err := url.Parse(siteAddr(a.Host))
 			if err != nil {
 				return err
 			}

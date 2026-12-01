@@ -3,6 +3,8 @@
   "name": "Google/LG Nexus 5",
   "compatible": ["lge,hammerhead"],
   "status": "referência",
+  "hardware": "ARMv7 (32 bits), 2 GB",
+  "summary": "Precisa do lk2nd; temperatura da bateria estimada",
   "maintainers": ["@victor"],
   "battery_dir": "/sys/class/power_supply/battery",
   "charger_dir": "/sys/class/power_supply/bq24190-charger",

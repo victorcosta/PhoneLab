@@ -25,8 +25,11 @@ func domain() string {
 	return d
 }
 
-// http://<app>.<domínio>
-func appURL(host string) string { return "http://" + host + "." + domain() }
+// endereço para abrir o app (https:// quando o HTTPS da casa está ligado)
+func appURL(host string) string { return scheme() + host + "." + domain() }
+
+// endereço do site no Caddyfile: sempre o http:// (o https:// vai ao lado, ver https.go)
+func siteAddr(host string) string { return "http://" + host + "." + domain() }
 
 // troca {domain} nos textos do catálogo
 func withDomain(s string) string { return strings.ReplaceAll(s, "{domain}", domain()) }

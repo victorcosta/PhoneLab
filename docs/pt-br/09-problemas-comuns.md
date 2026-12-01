@@ -88,10 +88,13 @@ Pelo SSH:
 sudo mv /usr/local/bin/phonelab.bak /usr/local/bin/phonelab && sudo systemctl restart phonelab
 ```
 
+### Esqueci a senha do painel
+Pelo SSH: `sudo phonelab reset-password`. O assistente de primeiro acesso volta no próximo acesso; apps, dados e configurações continuam.
+
 ## Energia
 
 ### A tela acendeu / o limite de carga sumiu depois de reiniciar
-Na versão atual o painel reaplica a cada 30 s. Se continuar, confira se o serviço está rodando: `systemctl status phonelab`.
+Na versão atual o painel reaplica a cada 30 s. Se continuar, confira se o serviço está rodando: `systemctl status phonelab`. Se os controles nem aparecem, rode **Ajustes → Diagnóstico do aparelho**: o painel pode não ter reconhecido o perfil do seu aparelho.
 
 ### Com limite de 80% parou de carregar em ~60%
 Era o modo antigo (por tensão) numa bateria desgastada. A versão atual pausa pela porcentagem. Se o card mostra "(modo aproximado)", o kernel do seu aparelho não deixa pausar a carga — escolha 90% para compensar.
@@ -105,4 +108,4 @@ O instalador desativa o toque rápido. Se aconteceu antes disso, ligue de novo s
 ---
 Não achou o seu problema? Abra uma issue com: aparelho, versão do PhoneLab (Ajustes), o que fez, o que esperava e a saída de `journalctl -u phonelab -n 50`.
 
-← [8. Bateria e energia](08-bateria-e-energia.md) · [Índice](README.md)
+← [8. Bateria e energia](08-bateria-e-energia.md) · [Índice](README.md) · Próximo: [10. HTTPS da casa →](10-https.md)

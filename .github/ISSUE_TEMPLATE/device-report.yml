@@ -39,7 +39,7 @@ body:
     id: info
     attributes:
       label: Informações do aparelho
-      description: Saída dos comandos de "Descobrindo os dados do seu aparelho" (docs/pt-br/perfis-de-aparelho.md)
+      description: "Painel: Ajustes → Diagnóstico do aparelho → Gerar relato (ou `phonelab diagnose` pelo SSH). Sem o PhoneLab: comandos de docs/pt-br/perfis-de-aparelho.md"
       render: shell
   - type: textarea
     id: notes

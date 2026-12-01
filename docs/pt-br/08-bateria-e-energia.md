@@ -33,7 +33,7 @@ Dicas: deixe o aparelho num lugar ventilado, fora do sol, longe do roteador (que
 
 ## Saúde da bateria
 
-O painel **não** mostra "saúde da bateria" no Nexus 5: o kernel não informa a capacidade original nem os ciclos, e o medidor de corrente não devolve um valor confiável. Preferimos não mostrar um número inventado. Aparelhos cujo kernel expõe `charge_full` e `charge_full_design` podem ganhar isso via perfil — contribuições são bem-vindas.
+O painel só mostra a "saúde da bateria" (capacidade atual em relação à de fábrica, e os ciclos) quando o kernel informa valores reais e o perfil do aparelho declara esses arquivos (`battery_health`, veja [Perfis de aparelho](perfis-de-aparelho.md)). Nunca mostra um número estimado. No Nexus 5 ela não aparece: o kernel não informa a capacidade original nem os ciclos.
 
 ## Desligar e reiniciar
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.0
+
+- HTTPS da casa (Ajustes): o Caddy emite certificados com uma autoridade própria e todos os endereços ganham também o `https://` (o `http://` continua). Botão para baixar o certificado e guia de instalação por sistema (cap. 10).
+- Loja: Vaultwarden (cofre de senhas compatível com Bitwarden; precisa do HTTPS).
+- Acesso de fora com WireGuard (Ajustes): túnel dividido, QR code por aparelho, bloqueio de anúncios também no 4G/5G. Guia com redirecionamento de porta e CGNAT (cap. 11).
+- Diagnóstico do aparelho (Ajustes e `phonelab diagnose`): relato pronto para a issue, com rascunho de perfil.
+- Saúde da bateria (capacidade e ciclos) quando o perfil do aparelho declara os arquivos do kernel; nunca estimada.
+- Tabela de aparelhos do README gerada dos perfis (`make devices`, conferida no `make check`).
+- Site da documentação (GitHub Pages, com busca) e rascunhos dos posts de lançamento.
+- Interface em inglês: segue o idioma do navegador, com seletor em Ajustes → Aparência. Guia completo em inglês em `docs/en`.
+
 ## v0.3.0
 
 - Primeiro acesso no navegador: o instalador não faz mais perguntas. Sem senha, o painel abre um assistente (só da rede da casa) para criar a senha, escolher o nome do servidor, o domínio e o bloqueador de anúncios. Depois de concluído, só reabre com `sudo phonelab reset-password` pelo SSH.

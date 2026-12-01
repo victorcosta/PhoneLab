@@ -1,0 +1,87 @@
+# Site da documentação (GitHub Pages: Settings → Pages → main, pasta /docs)
+title: PhoneLab
+description: O homelab no seu celular antigo
+lang: pt-BR
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+plugins:
+  - jekyll-remote-theme
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings
+  - jekyll-readme-index
+search_enabled: true
+search:
+  heading_level: 3
+  button: true
+color_scheme: light
+aux_links:
+  "GitHub": "https://github.com/victorcosta/PhoneLab"
+footer_content: "PhoneLab é um projeto da comunidade, sem ligação com postmarketOS, Google, LG ou AdGuard."
+relative_links:
+  enabled: true
+  collections: false
+titles_from_headings:
+  strip_title: false
+exclude:
+  - divulgacao.md
+defaults:
+  - scope: { path: "index.md" }
+    values: { nav_order: 0 }
+  - scope: { path: "pt-br/README.md" }
+    values: { nav_order: 1 }
+  - scope: { path: "pt-br/01-escolher-aparelho.md" }
+    values: { nav_order: 2 }
+  - scope: { path: "pt-br/02-preparar-computador.md" }
+    values: { nav_order: 3 }
+  - scope: { path: "pt-br/03-instalar-linux.md" }
+    values: { nav_order: 4 }
+  - scope: { path: "pt-br/04-primeiro-acesso.md" }
+    values: { nav_order: 5 }
+  - scope: { path: "pt-br/05-instalar-phonelab.md" }
+    values: { nav_order: 6 }
+  - scope: { path: "pt-br/06-roteador-e-aparelhos.md" }
+    values: { nav_order: 7 }
+  - scope: { path: "pt-br/07-usando-o-painel.md" }
+    values: { nav_order: 8 }
+  - scope: { path: "pt-br/08-bateria-e-energia.md" }
+    values: { nav_order: 9 }
+  - scope: { path: "pt-br/09-problemas-comuns.md" }
+    values: { nav_order: 10 }
+  - scope: { path: "pt-br/10-https.md" }
+    values: { nav_order: 11 }
+  - scope: { path: "pt-br/11-acesso-remoto.md" }
+    values: { nav_order: 12 }
+  - scope: { path: "pt-br/perfis-de-aparelho.md" }
+    values: { nav_order: 13 }
+  - scope: { path: "pt-br/adicionar-app.md" }
+    values: { nav_order: 14 }
+  - scope: { path: "BACKLOG.md" }
+    values: { nav_order: 15 }
+  - scope: { path: "en/README.md" }
+    values: { nav_order: 16 }
+  - scope: { path: "en/01-choose-a-device.md" }
+    values: { nav_order: 17 }
+  - scope: { path: "en/02-prepare-the-computer.md" }
+    values: { nav_order: 18 }
+  - scope: { path: "en/03-install-linux.md" }
+    values: { nav_order: 19 }
+  - scope: { path: "en/04-first-access.md" }
+    values: { nav_order: 20 }
+  - scope: { path: "en/05-install-phonelab.md" }
+    values: { nav_order: 21 }
+  - scope: { path: "en/06-router-and-devices.md" }
+    values: { nav_order: 22 }
+  - scope: { path: "en/07-using-the-panel.md" }
+    values: { nav_order: 23 }
+  - scope: { path: "en/08-battery-and-power.md" }
+    values: { nav_order: 24 }
+  - scope: { path: "en/09-troubleshooting.md" }
+    values: { nav_order: 25 }
+  - scope: { path: "en/10-https.md" }
+    values: { nav_order: 26 }
+  - scope: { path: "en/11-remote-access.md" }
+    values: { nav_order: 27 }
+  - scope: { path: "en/device-profiles.md" }
+    values: { nav_order: 28 }
+  - scope: { path: "en/add-an-app.md" }
+    values: { nav_order: 29 }

@@ -27,10 +27,14 @@ Exemplo completo: [`lg-hammerhead.json`](../../panel/devices/lg-hammerhead.json)
 | `battery_temp` | `type: "sysfs"` (arquivo direto, com `scale`) ou `type: "vadc-ratio"` (termistor num ADC IIO: canais `channel`, `gnd`, `vdd` e dados do NTC) |
 | `device_temp` | Nome do sensor IIO com temperatura interna (ex.: `bmp280`) |
 | `thermal_status` | Arquivo com o estado térmico do carregador e o significado de cada valor |
+| `battery_health` | Opcional. Arquivos da bateria com a capacidade atual (`full`), a de fábrica (`design`) e os ciclos (`cycles`). Só declare se o kernel informa valores reais: o painel nunca mostra saúde estimada |
+| `hardware`, `summary` | Para a tabela do README: processador/memória e uma observação curta. Depois de mexer, rode `make devices` |
 
 ## Descobrindo os dados do seu aparelho
 
-Rode no celular e anexe a saída na issue "Relato de aparelho":
+O jeito mais fácil: no painel, **Ajustes → Diagnóstico do aparelho → Gerar relato**. Ou, pelo SSH, `phonelab diagnose`. Os dois geram o texto pronto para a issue "Relato de aparelho", com um rascunho de perfil (confira cada valor antes de usar: o rascunho só preenche o que dá para deduzir com segurança).
+
+Sem o PhoneLab instalado, rode no celular e anexe a saída:
 
 ```sh
 cat /proc/device-tree/compatible | tr '\0' '\n'

@@ -8,7 +8,7 @@
 
 Transforme aquele celular parado na gaveta num servidor caseiro: bloqueio de anúncios para a casa toda, endereços com nome e um painel bonito para instalar apps com um clique.
 
-[Guia em português](docs/pt-br/README.md) · [Problemas comuns](docs/pt-br/09-problemas-comuns.md) · [Contribuir](CONTRIBUTING.md)
+[Guia em português](docs/pt-br/README.md) · [English guide](docs/en/README.md) · [Problemas comuns](docs/pt-br/09-problemas-comuns.md) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
@@ -21,7 +21,8 @@ Transforme aquele celular parado na gaveta num servidor caseiro: bloqueio de an�
 - 📊 **Painel** com CPU, memória, temperatura, bateria, Wi-Fi e gráficos de 1 h e 24 h.
 - 📱 **Aparelhos da rede**: veja quem está conectado, dê nomes e bloqueie a internet de um aparelho com um clique.
 - 🔍 **Registro de consultas**: descubra por que um app parou de funcionar e libere o domínio na hora.
-- 🧩 **Loja de apps**: File Browser, Syncthing, Memos, ntfy, Radicale, Navidrome, Forgejo — instalar e desinstalar pelo painel.
+- 🧩 **Loja de apps**: File Browser, Syncthing, Memos, ntfy, Radicale, Navidrome, Forgejo, Vaultwarden, Netdata — instalar e desinstalar pelo painel.
+- 🔒 **HTTPS da casa** com certificado próprio, e **acesso de fora** pelo WireGuard (com o bloqueio de anúncios junto).
 - 🔋 **Cuidados com a bateria**: limite de carga por porcentagem, tela apagada, temperatura e alertas — feito para ficar na tomada 24 h.
 - 🔔 **Alertas no celular** (via ntfy): bateria baixa ou quente, servidor esquentando, DNS parado.
 - 📲 **Vira app no iPhone e no Android** (Adicionar à Tela de Início).
@@ -56,9 +57,11 @@ Roteador ── DNS da rede = celular ──► todos os aparelhos da casa
 
 ## Aparelhos testados
 
+<!-- aparelhos:início (gerado por make devices) -->
 | Aparelho | Codinome | Processador | Status | Observações |
 |---|---|---|---|---|
 | Google/LG Nexus 5 | `lg-hammerhead` | ARMv7 (32 bits), 2 GB | ✅ Referência | Precisa do lk2nd; temperatura da bateria estimada |
+<!-- aparelhos:fim -->
 
 Testou em outro? [Abra um relato de aparelho](../../issues/new?template=device-report.yml) — e, se quiser, um [perfil](docs/pt-br/perfis-de-aparelho.md).
 
@@ -68,7 +71,7 @@ Testou em outro? [Abra um relato de aparelho](../../issues/new?template=device-r
 
 - **Desbloquear o bootloader apaga tudo** no celular.
 - **Baterias antigas na tomada 24 h podem estufar.** Use o limite de carga, deixe o aparelho ventilado e verifique de vez em quando.
-- **Não exponha o painel para a internet** (nada de redirecionar portas no roteador). Ele foi feito para a rede de casa.
+- **Não exponha o painel para a internet** (nada de redirecionar as portas do painel ou dos apps no roteador). Para acessar de fora, use o WireGuard ([capítulo 11](docs/pt-br/11-acesso-remoto.md)).
 - **O servidor vira o DNS da casa**: se ele desligar, os aparelhos param de abrir sites até ele voltar (ou até você voltar o DNS do roteador para o automático).
 - Este é um projeto da comunidade, **sem ligação** com o postmarketOS/Nura, Google, LG, AdGuard ou qualquer fabricante.
 
@@ -87,7 +90,7 @@ Estrutura:
 panel/            código do painel (Go) + interface (panel/web) + perfis de aparelho (panel/devices)
 scripts/          instalador e empacotamento
 docs/pt-br/       guia completo em português
-docs/en/          (em breve)
+docs/en/          guia em inglês
 assets/           imagens do README
 ```
 
@@ -101,9 +104,11 @@ Detalhes, prioridades e critérios de cada tarefa no [backlog](docs/BACKLOG.md).
 - [x] AdGuard e Netdata como apps da loja + assistente de primeiro acesso no painel
 - [x] Atualização do painel direto dos Releases do GitHub
 - [ ] Sites com banco de dados (PHP + SQLite) pelo painel
-- [ ] HTTPS com certificado da casa
-- [ ] Mais perfis de aparelho
-- [ ] Documentação em inglês
+- [x] HTTPS com certificado da casa
+- [x] Acesso de fora com WireGuard
+- [x] Diagnóstico do aparelho para relatos e perfis
+- [ ] Mais perfis de aparelho (relatos da comunidade)
+- [x] Interface e guia em inglês
 
 ## Créditos
 

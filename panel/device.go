@@ -22,6 +22,8 @@ type Profile struct {
 	Name        string   `json:"name"`
 	Compatible  []string `json:"compatible"`
 	Status      string   `json:"status"`
+	Hardware    string   `json:"hardware"` // para a tabela do README: "ARMv7 (32 bits), 2 GB"
+	Summary     string   `json:"summary"`  // observação curta para a tabela do README
 	BatteryDir  string   `json:"battery_dir"`
 	ChargerDir  string   `json:"charger_dir"`
 	ChargePause *struct {
@@ -49,6 +51,12 @@ type Profile struct {
 		File    string  `json:"file"`  // para type=sysfs
 		Scale   float64 `json:"scale"` // para type=sysfs (ex.: 0.1 para décimos de °C)
 	} `json:"battery_temp"`
+	// saúde da bateria: só quando o kernel informa a capacidade real (nunca estimada)
+	BatteryHealth *struct {
+		Full   string `json:"full"`   // ex.: charge_full
+		Design string `json:"design"` // ex.: charge_full_design
+		Cycles string `json:"cycles"` // ex.: cycle_count (opcional)
+	} `json:"battery_health"`
 	DeviceTemp *struct {
 		IIOName string `json:"iio_name"`
 	} `json:"device_temp"`
@@ -89,7 +97,10 @@ func allProfiles() []Profile {
 		}
 	}
 	// perfis extras do usuário em /etc/phonelab/devices/*.json
-	extra, _ := filepath.Glob(filepath.Join(filepath.Dir(cfgPath), "devices", "*.json"))
+	var extra []string
+	if cfgPath != "" { // na linha de comando (make devices) só valem os perfis embutidos
+		extra, _ = filepath.Glob(filepath.Join(filepath.Dir(cfgPath), "devices", "*.json"))
+	}
 	for _, f := range extra {
 		b, err := os.ReadFile(f)
 		if err != nil {

@@ -92,7 +92,7 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
 | T28 | [HTTPS com certificado da casa](#t28) | Média | M | — |
-| T29 | [Guia de instalação do certificado](#t29) | Média | P | T28 |
+| T29 | ✅ [Guia de instalação do certificado](#t29) | Média | P | T28 |
 | T30 | [PWA completo no Android e ntfy no iPhone via HTTPS](#t30) | Baixa | P | T28 |
 | T31 | [Vaultwarden na loja](#t31) | Média | M | T28, T4 |
 
@@ -107,18 +107,18 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| T34 | [Página de compatibilidade gerada dos perfis](#t34) | Média | P | — |
-| T35 | [Diagnóstico do aparelho no painel](#t35) | Alta | M | — |
+| T34 | ✅ [Página de compatibilidade gerada dos perfis](#t34) | Média | P | — |
+| T35 | ✅ [Diagnóstico do aparelho no painel](#t35) | Alta | M | — |
 | T36 | [Perfis de aparelhos populares](#t36) | Média | G | T35 |
-| T37 | [Saúde da bateria onde o kernel permitir](#t37) | Baixa | P | — |
+| T37 | ✅ [Saúde da bateria onde o kernel permitir](#t37) | Baixa | P | — |
 
 ### E9 · Internacionalização
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| T38 | [Extrair textos da interface](#t38) | Média | G | — |
-| T39 | [Interface em inglês](#t39) | Média | M | T38 |
-| T40 | [Guia em inglês](#t40) | Média | G | — |
+| T38 | ✅ [Extrair textos da interface](#t38) | Média | G | — |
+| T39 | ✅ [Interface em inglês](#t39) | Média | M | T38 |
+| T40 | ✅ [Guia em inglês](#t40) | Média | G | — |
 
 ### E10 · Acesso remoto seguro
 

@@ -12,11 +12,13 @@ Ele foi escrito a partir de uma instalação real num **Nexus 5**, incluindo tod
 | 2 | [Preparar o computador](02-preparar-computador.md) | Instala as ferramentas no Mac, Linux ou Windows |
 | 3 | [Instalar o Linux no celular](03-instalar-linux.md) | Desbloqueia, monta a imagem e grava o postmarketOS |
 | 4 | [Primeiro acesso](04-primeiro-acesso.md) | Entra por SSH e conecta no Wi-Fi |
-| 5 | [Instalar o PhoneLab](05-instalar-phonelab.md) | Roda o instalador: AdGuard, Caddy e o painel |
+| 5 | [Instalar o PhoneLab](05-instalar-phonelab.md) | Roda o instalador e faz o primeiro acesso no navegador |
 | 6 | [Roteador e aparelhos da casa](06-roteador-e-aparelhos.md) | Faz a rede inteira usar o servidor |
 | 7 | [Usando o painel](07-usando-o-painel.md) | DNS, apps, serviços, Caddy e ajustes |
 | 8 | [Bateria e energia](08-bateria-e-energia.md) | Deixa o celular na tomada 24 h com segurança |
 | 9 | [Problemas comuns](09-problemas-comuns.md) | Sintoma → causa → solução |
+| 10 | [HTTPS da casa](10-https.md) | Liga o cadeado e instala o certificado nos aparelhos |
+| 11 | [Acesso de fora de casa](11-acesso-remoto.md) | Usa o painel e o bloqueio no 4G/5G com WireGuard |
 
 Extras:
 - [Perfis de aparelho](perfis-de-aparelho.md) — como adicionar suporte ao seu celular

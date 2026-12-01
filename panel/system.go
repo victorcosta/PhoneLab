@@ -399,6 +399,7 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 		"limit_mode":     limitMode(),
 		"screen_now":     screenNow(),
 		"update_check":   boolOr(cfg.UpdateCheck, true),
+		"https":          cfg.HTTPS,
 	})
 }
 

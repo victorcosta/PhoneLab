@@ -1,5 +1,76 @@
 "use strict";
 
+/* ------------------------------------------------------------------ idioma
+   O português é o original. Em outro idioma, a interface é desenhada em português e
+   traduzida na tela (texto, placeholder, title, confirmações), com i18n/<idioma>.json
+   no formato {"texto em português": "tradução"}; {0}, {1}… casam com qualquer valor e
+   {#0}, {#1}… só com números (ex.: "1,2 GB"), para não traduzir nomes digitados pelo usuário. */
+const LANG = (() => { try { const l = localStorage.getItem("phonelab-lang"); if (l) return l; } catch { } return /^pt\b/i.test(navigator.language || "pt") ? "pt" : "en"; })();
+const LOCALE = LANG === "pt" ? "pt-BR" : "en-US";
+document.documentElement.lang = LOCALE;
+let DICT = null;
+const PATS = [];
+const normKey = s => s.replace(/\s+/g, " ").trim();
+function tr(s) {
+  if (!DICT || !s) return s;
+  const m = /^([\s·—|-]*)([\s\S]*?)([\s·—|-]*)$/.exec(s);
+  const key = normKey(m[2]);
+  if (!key) return s;
+  let out = DICT[key];
+  if (out === undefined) {
+    for (const [re, tpl] of PATS) {
+      const g = re.exec(key);
+      if (g) { out = tpl.replace(/\{(\d+)\}/g, (_, i) => tr(g[+i + 1])); break; }
+    }
+  }
+  return out === undefined ? s : m[1] + out + m[3];
+}
+const trMsg = m => String(m).split("\n\n").map(tr).join("\n\n");
+const TR_ATTRS = ["placeholder", "title", "aria-label", "alt"];
+function trNode(root) {
+  if (!DICT) return;
+  if (root.nodeType === 3) {
+    const p = root.parentElement;
+    if (p && !p.closest("pre,textarea,script,style,.mono,[data-no-tr]")) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; }
+    return;
+  }
+  if (root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = root; n; n = w.nextNode()) {
+    if (n.nodeType === 3) { trNode(n); continue; }
+    for (const a of TR_ATTRS) {
+      const v = n.getAttribute(a);
+      if (v) { const t = tr(v); if (t !== v) n.setAttribute(a, t); }
+    }
+  }
+}
+async function loadLang() {
+  if (LANG === "pt") return;
+  try {
+    const d = await (await fetch(`i18n/${LANG}.json`)).json();
+    DICT = {};
+    for (const [k, v] of Object.entries(d)) {
+      const key = normKey(k);
+      if (/\{#?\d+\}/.test(key)) PATS.push([new RegExp("^" + key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{#\d+\}/g, "([\\d.,]+(?: ?[A-Za-z%]+)?)").replace(/\{\d+\}/g, "(.+?)") + "$"), v]);
+      else DICT[key] = v;
+    }
+    PATS.sort((a, b) => b[0].source.length - a[0].source.length); // o padrão mais específico primeiro
+    const ask = window.confirm.bind(window), say = window.alert.bind(window), pr = window.prompt.bind(window);
+    window.confirm = m => ask(trMsg(m));
+    window.alert = m => say(trMsg(m));
+    window.prompt = (m, d) => pr(trMsg(m), d);
+    trNode(document.body);
+    document.title = tr(document.title);
+    new MutationObserver(ms => {
+      for (const m of ms) {
+        if (m.type === "characterData") trNode(m.target);
+        else if (m.type === "attributes") { const v = m.target.getAttribute(m.attributeName); if (v) { const t = tr(v); if (t !== v) m.target.setAttribute(m.attributeName, t); } }
+        else m.addedNodes.forEach(trNode);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+  } catch { DICT = null; }
+}
+
 /* ------------------------------------------------------------------ icons */
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -55,8 +126,8 @@ function hydrateIcons(root = document) {
 /* ------------------------------------------------------------------ utils */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const nf = new Intl.NumberFormat("pt-BR");
-const nf1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const nf = new Intl.NumberFormat(LOCALE);
+const nf1 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 function fmtBytes(b) {
   if (!b) return "0 B";
   const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
@@ -70,7 +141,7 @@ function fmtUptime(s) {
   return `${m}min`;
 }
 function fmtRate(kb) { return kb >= 1024 ? nf1.format(kb / 1024) + " MB/s" : nf1.format(kb) + " KB/s"; }
-function fmtTime(t) { return new Date(t * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
+function fmtTime(t) { return new Date(t * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }); }
 function since(iso) {
   if (!iso) return "";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -95,8 +166,8 @@ function closeModal() { $("#modal").classList.add("hidden"); }
 
 /* ------------------------------------------------------------------ links (nome ou IP) */
 let LINKS = {};
-let DOMAIN = "phonelab.lan", SERVER_IP = "", HOST = "servidor", DEVICE = {};
-const appURL = h => `http://${h}.${DOMAIN}`;
+let DOMAIN = "phonelab.lan", SERVER_IP = "", HOST = "servidor", DEVICE = {}, PROTO = "http";
+const appURL = h => `${PROTO}://${h}.${DOMAIN}`;
 const viaName = () => { const h = location.hostname.toLowerCase(); return h === DOMAIN || h.endsWith("." + DOMAIN); };
 async function loadLinks() { try { LINKS = await api("/api/links"); } catch { LINKS = {}; } }
 /* Aberto pelo domínio (ex.: phonelab.lan) → mantém o nome. Aberto pelo IP → troca por http://IP:porta. */
@@ -479,6 +550,7 @@ pages.sistema = async function () {
           <div><span class="k">Corrente de entrada</span><span class="v">${nf.format(b.input_ma)} mA</span></div>
           ${b.temp_c >= 0 ? `<div><span class="k">Temperatura <span class="muted-sm">(estimada)</span></span><span class="v" style="color:${b.temp_c >= 45 ? "var(--bad)" : b.temp_c >= 40 ? "var(--warn)" : "inherit"}">${nf1.format(b.temp_c)} °C</span></div>` : ""}
           ${b.device_c >= 0 ? `<div><span class="k">Interior do aparelho</span><span class="v">${nf1.format(b.device_c)} °C</span></div>` : ""}
+          ${b.health_pct >= 0 ? `<div><span class="k">Saúde da bateria</span><span class="v">${nf1.format(b.health_pct)}%${b.cycles >= 0 ? ` · ${nf.format(b.cycles)} ciclos` : ""}</span></div>` : ""}
           ${b.thermal ? `<div><span class="k">Estado térmico</span><span class="v">${b.thermal === "normal" ? `<span class="badge good">normal</span>` : `<span class="badge bad">${esc(b.thermal)}</span>`}</span></div>` : ""}
         </div>
         ${b.limit_mode ? `<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px">
@@ -719,7 +791,7 @@ async function dnsLog() {
     const rows = (r.entries || []);
     $("#q-card").innerHTML = rows.length ? `<table class="qtable"><thead><tr><th>Hora</th><th>Site</th><th>Aparelho</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(e => `
       <tr class="qrow">
-        <td class="t">${new Date(e.time).toLocaleTimeString("pt-BR")}</td>
+        <td class="t">${new Date(e.time).toLocaleTimeString(LOCALE)}</td>
         <td class="dom" title="${esc(e.domain)}">${esc(e.domain)}${ruleTag(rules, e.domain)}</td>
         <td class="cl">${e.client_name ? `${esc(e.client_name)} <span class="muted-sm mono">${esc(e.client)}</span>` : `<span class="mono">${esc(e.client)}</span>`}</td>
         <td class="st">${e.blocked ? `<span class="badge bad">bloqueado</span>` : e.allowed ? `<span class="badge good">liberado</span>` : `<span class="badge">ok</span>`}</td>
@@ -1016,7 +1088,7 @@ pages.apps = async function () {
       </div>`;
     };
     const cat = data.catalog || {};
-    const catWhen = cat.checked ? new Date(cat.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+    const catWhen = cat.checked ? new Date(cat.checked).toLocaleString(LOCALE, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
     view.innerHTML = `
       <div class="page-head"><div><h1>Apps</h1><p>Instale e remova apps no servidor com um clique</p></div>
         <button class="btn" data-a="catalog">${icon("refresh")}Atualizar catálogo</button></div>
@@ -1058,7 +1130,7 @@ pages.apps = async function () {
     if (act === "install") {
       const mem = data.mem || {}, freeMB = (mem.total - mem.used) / 1048576;
       if (freeMB - a.ram_mb < 300 && !confirm(`A memória livre está baixa (${Math.round(freeMB)} MB). Instalar o ${a.name} mesmo assim pode deixar o DNS lento. Continuar?`)) return;
-      if (!confirm(`Instalar ${a.name}?\n\nVai baixar o app, criar o serviço e o endereço http://${a.host}.${DOMAIN}.`)) return;
+      if (!confirm(`Instalar ${a.name}?\n\nVai baixar o app, criar o serviço e o endereço ${appURL(a.host)}.`)) return;
       try { const r = await api(`/api/apps/${id}/install`, { body: {} }); const ok = await runJob(r.job, "Instalando " + a.name); data = await load(); if (ok) toast(a.name + " instalado"); }
       catch (err) { toast(err.message, true); }
       return;
@@ -1091,6 +1163,10 @@ pages.ajustes = async function () {
         <div class="seg" id="a-theme">${THEMES.map(t => `<button data-t="${t}" class="${getTheme() === t ? "on" : ""}">${{ auto: "Automático", light: "Claro", dark: "Escuro" }[t]}</button>`).join("")}</div>
         <p class="muted-sm" style="margin:12px 0 0">Automático segue o tema do aparelho. A escolha fica salva neste navegador.</p>
         <div class="row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:14px">
+          <div><b style="font-weight:600">Idioma</b><div class="muted-sm" data-no-tr>Language</div></div>
+          <div class="seg" id="a-lang" data-no-tr><button data-l="pt" class="${LANG === "pt" ? "on" : ""}">Português</button><button data-l="en" class="${LANG === "en" ? "on" : ""}">English</button></div>
+        </div>
+        <div class="row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:14px">
           <div><b style="font-weight:600">Instalar como app no celular</b><div class="muted-sm"><b>iPhone:</b> no Safari, Compartilhar → <b>Adicionar à Tela de Início</b>. <b>Android:</b> no Chrome, menu ⋮ → <b>Adicionar à tela inicial</b>. O painel abre em tela cheia e funciona quando você está no Wi-Fi de casa.</div></div>
         </div>
       </div>
@@ -1099,6 +1175,30 @@ pages.ajustes = async function () {
         <div class="card-head"><h2>${icon("wifi")} Roteador</h2></div>
         <p class="muted-sm" style="margin:0 0 12px">Passo a passo para o servidor virar o DNS da casa, com um teste ao vivo.</p>
         <a class="btn" href="#/roteador">Configurar o roteador</a>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>${icon("globe")} Acesso de fora (WireGuard)</h2><span class="badge" id="wg-badge">…</span></div>
+        <div id="wg-body"><div class="skeleton" style="padding:10px 0">Carregando…</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>${icon("cpu")} Diagnóstico do aparelho</h2></div>
+        <p class="muted-sm" style="margin:0 0 12px">Junta os dados de bateria, carregador, sensores e tela num texto pronto para o relato de aparelho no GitHub, com um rascunho de perfil. Ajuda a trazer suporte completo para o seu celular.</p>
+        <button class="btn" id="dg-go">${icon("search")}Gerar relato</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>${icon("shield")} HTTPS da casa</h2><span class="badge ${settings.https ? "good" : ""}" id="hs-badge">${settings.https ? "ligado" : "desligado"}</span></div>
+        <div class="row">
+          <div><b style="font-weight:600">Endereços com https://</b><div class="muted-sm">O servidor cria um certificado próprio da casa. Os endereços http:// continuam funcionando.</div></div>
+          <label class="switch"><input type="checkbox" id="hs-on" ${settings.https ? "checked" : ""}><span></span></label>
+        </div>
+        <p class="muted-sm" style="margin:12px 0">Para o navegador confiar, instale o certificado em cada aparelho (uma vez só). Necessário para o Vaultwarden e para o ntfy no iPhone.</p>
+        <div class="form-row">
+          <a class="btn" href="/api/https/root.crt" download>${icon("download")}Baixar certificado da casa</a>
+          <a class="btn" href="https://github.com/victorcosta/PhoneLab/blob/main/docs/pt-br/10-https.md" target="_blank" rel="noopener">Como instalar</a>
+        </div>
       </div>
 
       <div class="card">
@@ -1171,6 +1271,7 @@ pages.ajustes = async function () {
     </div>`;
 
   $("#a-theme").onclick = e => { const t = e.target.dataset.t; if (t) applyTheme(t); };
+  $("#a-lang").onclick = e => { const l = e.target.dataset.l; if (l && l !== LANG) { try { localStorage.setItem("phonelab-lang", l); } catch { } location.reload(); } };
 
   // ---- atualizar o painel
   const waitRestart = async (msg) => {
@@ -1203,7 +1304,7 @@ pages.ajustes = async function () {
     setUpdateDot(r.newer);
     if (route.current !== "ajustes") return;
     $("#pv-ver").classList.toggle("warn", r.newer);
-    const when = new Date(r.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+    const when = new Date(r.checked).toLocaleString(LOCALE, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
     $("#pv-gh").innerHTML = `
       <p class="muted" style="margin:0;font-size:13px">${r.newer ? `Nova versão disponível no GitHub: <b>${esc(r.tag)}</b>.` : `O painel está na versão mais nova (${esc(r.tag)}).`} <span class="muted-sm">Verificado ${when}</span></p>
       ${r.newer && r.notes ? `<div class="pkglist" style="white-space:pre-wrap">${esc(r.notes)}</div>` : ""}
@@ -1230,6 +1331,76 @@ pages.ajustes = async function () {
     };
   };
   loadRel(false);
+  const loadWG = async () => {
+    const g = await api("/api/wireguard");
+    if (route.current !== "ajustes") return;
+    $("#wg-badge").textContent = g.enabled ? "ligado" : "desligado"; $("#wg-badge").classList.toggle("good", g.enabled);
+    const ago = t => { if (!t) return "nunca conectou"; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 3 ? "conectado agora" : m < 120 ? `visto há ${m} min` : `visto há ${Math.round(m / 60)} h`; };
+    $("#wg-body").innerHTML = `
+      <p class="muted-sm" style="margin:0 0 12px">Use o painel, os apps e o bloqueio de anúncios fora de casa (4G/5G). Precisa liberar a porta UDP ${g.port} no roteador. <a href="https://github.com/victorcosta/PhoneLab/blob/main/docs/pt-br/11-acesso-remoto.md" target="_blank" rel="noopener" style="text-decoration:underline">Passo a passo</a></p>
+      <div class="form-row">
+        <input id="wg-end" placeholder="IP público ou nome da casa (DDNS)" value="${esc(g.endpoint || "")}" style="flex:1;min-width:200px" autocapitalize="off" spellcheck="false">
+        <button class="btn ${g.enabled ? "" : "primary"}" id="wg-toggle">${g.enabled ? "Desligar" : "Ligar"}</button>
+      </div>
+      ${g.enabled ? `
+        <h3 style="margin:16px 0 6px;font-size:14px">Aparelhos</h3>
+        ${g.peers.length ? g.peers.map(p => `<div class="row"><div><b style="font-weight:600">${esc(p.name)}</b><div class="muted-sm">${esc(p.ip)} · ${ago(p.last_handshake)}</div></div><button class="btn sm" data-rm="${esc(p.ip)}" data-name="${esc(p.name)}">${icon("trash")}</button></div>`).join("") : `<p class="muted-sm">Nenhum aparelho ainda.</p>`}
+        <div class="form-row" style="margin-top:10px"><input id="wg-name" placeholder="Nome do aparelho (ex.: Celular da Ana)" style="flex:1;min-width:200px"><button class="btn" id="wg-add">${icon("plus")}Adicionar</button></div>` : ""}`;
+    $("#wg-toggle").onclick = async () => {
+      const on = !g.enabled;
+      if (!on && !confirm("Desligar o acesso de fora?\n\nOs aparelhos cadastrados param de conectar até você ligar de novo (o cadastro é mantido).")) return;
+      $("#wg-toggle").disabled = true;
+      try { await api("/api/wireguard", { body: { on, endpoint: $("#wg-end").value, port: g.port } }); toast(on ? "Acesso de fora ligado" : "Acesso de fora desligado"); }
+      catch (err) { toast(err.message, true); }
+      loadWG().catch(() => { });
+    };
+    document.querySelectorAll("#wg-body [data-rm]").forEach(b => b.onclick = async () => {
+      if (!confirm(`Remover ${b.dataset.name}?\n\nEle deixa de conseguir acessar a casa pelo WireGuard.`)) return;
+      try { await api(`/api/wireguard/peers/${encodeURIComponent(b.dataset.rm)}/remove`, { body: {} }); } catch (err) { toast(err.message, true); }
+      loadWG().catch(() => { });
+    });
+    const add = $("#wg-add");
+    if (add) add.onclick = async () => {
+      add.disabled = true;
+      try {
+        const r = await api("/api/wireguard/peers", { body: { name: $("#wg-name").value } });
+        modal("Novo aparelho no WireGuard", `<p class="muted-sm" style="margin:0 0 10px">No app <b>WireGuard</b> do celular: <b>+</b> → <b>Escanear código QR</b>. Este código <b>só aparece agora</b>: ele contém a chave do aparelho e não fica guardado no servidor.</p>
+          ${r.qr ? `<div style="background:#fff;padding:8px;border-radius:10px;max-width:320px;margin:0 auto">${r.qr}</div>` : `<div class="notice">${icon("alert")}<div>Não consegui gerar o QR. Use o texto abaixo.</div></div>`}
+          <details style="margin-top:10px"><summary class="muted-sm" style="cursor:pointer">Ver como texto (para o computador)</summary><textarea class="mono" readonly style="width:100%;height:200px;font-size:12px;margin-top:8px">${esc(r.config)}</textarea></details>`);
+      } catch (err) { toast(err.message, true); }
+      add.disabled = false;
+      loadWG().catch(() => { });
+    };
+  };
+  loadWG().catch(err => { $("#wg-body").innerHTML = `<div class="output err">${esc(err.message)}</div>`; });
+  $("#dg-go").onclick = async () => {
+    const btn = $("#dg-go"); btn.disabled = true;
+    try {
+      const d = await api("/api/device/diagnostics");
+      const text = "### Diagnóstico\n```\n" + d.report + "```\n\n### Rascunho de perfil\n```json\n" + d.profile + "\n```\n";
+      modal("Relato do aparelho", `<p class="muted-sm" style="margin:0 0 10px">Copie e cole no campo <b>Informações do aparelho</b> do relato. Confira antes: o texto não tem senhas, só dados do hardware.</p>
+        <textarea id="dg-text" class="mono" readonly style="width:100%;height:320px;font-size:12px">${esc(text)}</textarea>
+        <div class="form-row" style="margin-top:10px"><button class="btn primary" id="dg-copy">Copiar</button><a class="btn" href="https://github.com/victorcosta/PhoneLab/issues/new?template=device-report.yml" target="_blank" rel="noopener">Abrir relato no GitHub</a></div>`);
+      $("#dg-copy").onclick = async () => {
+        const ta = $("#dg-text");
+        try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand("copy"); } // http sem cadeado não tem clipboard API
+        toast("Copiado");
+      };
+    } catch (err) { toast(err.message, true); }
+    btn.disabled = false;
+  };
+  $("#hs-on").onchange = async e => {
+    const on = e.target.checked;
+    if (!confirm(on ? "Ligar o HTTPS da casa?\n\nO Caddy cria o certificado e todos os endereços ganham também o https://. O http:// continua funcionando." : "Desligar o HTTPS da casa?\n\nOs endereços https:// param de abrir (inclusive o Vaultwarden).")) { e.target.checked = !on; return; }
+    e.target.disabled = true;
+    try {
+      await api("/api/https", { body: { on } });
+      PROTO = on ? "https" : "http";
+      $("#hs-badge").textContent = on ? "ligado" : "desligado"; $("#hs-badge").classList.toggle("good", on);
+      toast(on ? "HTTPS ligado. Agora instale o certificado nos aparelhos." : "HTTPS desligado");
+    } catch (err) { e.target.checked = !on; toast(err.message, true); }
+    e.target.disabled = false;
+  };
   $("#pv-daily").onchange = async e => {
     try { await api("/api/panel/update-check", { body: { on: e.target.checked } }); toast(e.target.checked ? "Verificação diária ligada" : "Verificação diária desligada"); }
     catch (err) { e.target.checked = !e.target.checked; toast(err.message, true); }
@@ -1272,7 +1443,7 @@ pages.ajustes = async function () {
       const n = (u.packages || []).length;
       $("#u-badge").innerHTML = n ? `<span class="badge warn">${n} pendente${n > 1 ? "s" : ""}</span>` : `<span class="badge good">em dia</span>`;
       $("#u-body").innerHTML = `
-        <p class="muted" style="margin:0;font-size:13px">${n ? `${n} pacote${n > 1 ? "s" : ""} com atualização disponível.` : "O sistema está atualizado."} <span class="muted-sm">Verificado ${new Date(u.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</span></p>
+        <p class="muted" style="margin:0;font-size:13px">${n ? `${n} pacote${n > 1 ? "s" : ""} com atualização disponível.` : "O sistema está atualizado."} <span class="muted-sm">Verificado ${new Date(u.checked).toLocaleString(LOCALE, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</span></p>
         ${n ? `<div class="pkglist">${u.packages.map(esc).join("<br>")}</div>` : ""}
         <div class="form-row" style="margin-top:10px">
           ${n ? `<button class="btn primary" id="u-go">${icon("download")}Atualizar sistema</button>` : ""}
@@ -1382,7 +1553,7 @@ pages.roteador = async function () {
     const img = new Image(), t = setTimeout(() => { img.src = ""; res(false); }, 4000);
     img.onload = () => { clearTimeout(t); res(true); };
     img.onerror = () => { clearTimeout(t); res(false); };
-    img.src = `http://${DOMAIN}/icon-192.png?t=${Date.now()}`;
+    img.src = `${location.protocol}//${DOMAIN}/icon-192.png?t=${Date.now()}`; // mesmo protocolo da página: https bloqueia imagem http
   });
   let fails = 0;
   const check = async () => {
@@ -1457,7 +1628,7 @@ $("#setup-form").onsubmit = async e => {
 async function showApp() {
   $("#login").classList.add("hidden");
   $("#app").classList.remove("hidden");
-  await Promise.all([loadLinks(), api("/api/settings").then(st => { DOMAIN = st.domain || DOMAIN; DEVICE = st; }).catch(() => { })]);
+  await Promise.all([loadLinks(), api("/api/settings").then(st => { DOMAIN = st.domain || DOMAIN; DEVICE = st; PROTO = st.https ? "https" : "http"; }).catch(() => { })]);
   api("/api/panel/latest").then(r => setUpdateDot(r.newer)).catch(() => { });
   api("/api/summary").then(sm => { HOST = sm.host; SERVER_IP = sm.ip; $("#brand-host").textContent = sm.host; $("#brand-ip").textContent = sm.ip || "—"; document.title = sm.host + " · PhoneLab"; }).catch(() => { });
   route();
@@ -1482,7 +1653,7 @@ window.addEventListener("beforeunload", e => { if (caddyDirty) { e.preventDefaul
 
 hydrateIcons();
 applyTheme(getTheme());
-api("/api/me").then(showApp).catch(async () => {
+loadLang().then(() => api("/api/me")).then(showApp).catch(async () => {
   const s = await api("/api/setup").catch(() => ({}));
   if (s.needed) showSetup(s); else showLogin();
 });
