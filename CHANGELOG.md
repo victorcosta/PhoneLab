@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão
+## v0.3.0
 
 - Primeiro acesso no navegador: o instalador não faz mais perguntas. Sem senha, o painel abre um assistente (só da rede da casa) para criar a senha, escolher o nome do servidor, o domínio e o bloqueador de anúncios. Depois de concluído, só reabre com `sudo phonelab reset-password` pelo SSH.
 - AdGuard Home e Netdata viraram apps da Loja. O AdGuard é instalado e configurado sozinho, sem o assistente dele (usuário gerado, interface na 8080, DNS na 53, nomes `DOMÍNIO` e `*.DOMÍNIO` cadastrados).
