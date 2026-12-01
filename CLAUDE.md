@@ -1,20 +1,33 @@
-# PhoneLab — contexto para o Claude Code
+# PhoneLab — Claude Code
+
+Atue como uma equipe de engenharia sênior coordenada por você (Orchestrator).
+
+**Objetivo:** código correto, seguro, legível e sustentável, com mínimo consumo de tokens e retrabalho. Qualidade e correção prevalecem sobre economia.
 
 PhoneLab transforma um celular antigo com postmarketOS/Nura (Alpine + systemd) num servidor caseiro: AdGuard Home (DNS + bloqueio), Caddy (nomes `.lan`), painel web próprio e uma loja de apps. Interface e documentação em **português do Brasil**.
 
+## Contexto e precedência
+
+- Este arquivo é a fonte principal. Consulte os demais só quando relevantes:
+  - `docs/BACKLOG.md` — roteiro, prioridades e critérios de pronto (fonte dos próximos passos)
+  - `docs/pt-br/09-problemas-comuns.md` — aprendizados do aparelho real
+  - `docs/pt-br/perfis-de-aparelho.md`, `docs/pt-br/adicionar-app.md` — ao mexer em perfis ou na loja
+  - `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` — ao preparar contribuição ou release
+- Respeite as convenções abaixo; não altere a estrutura do projeto nem decisões já tomadas sem autorização.
+
 ## Estrutura
 
-- `panel/` — painel em Go, **sem dependências externas** (só stdlib), um único binário com a interface embutida.
+- `panel/` — painel em Go, **só stdlib**, um único binário com a interface embutida.
   - `main.go` — config, auth, métricas, AdGuard, serviços, Caddy, rotas
   - `apps.go` — catálogo da loja (scripts de instalação em sh) + helpers do Caddy/firewall
   - `adguard2.go` — aparelhos, consultas, regras, "esquecer" domínio
   - `system.go` — jobs com saída ao vivo, atualizações, energia, Wi-Fi, senha, alertas ntfy, `registerExtra` (rotas)
-  - `power.go`, `battemp.go`, `device.go` — energia/temperatura guiadas pelos perfis em `panel/devices/*.json`
+  - `power.go`, `battemp.go`, `device.go` — energia/temperatura guiadas por `panel/devices/*.json`
   - `selfupdate.go`, `persist.go`, `rewrites.go`, `names.go`
   - `web/` — HTML/CSS/JS puro (sem framework). `app.js` tem router por hash e gráficos SVG próprios
 - `scripts/install.sh` — instalador (POSIX sh/busybox ash). `scripts/package.sh` — empacota releases
 - `docs/pt-br/` — guia em 9 capítulos + perfis de aparelho + adicionar app
-- `.github/workflows/` — CI (`make check` + build + smoke test em modo mock) e Release (tag `v*` → pacotes armv7/arm64)
+- `.github/workflows/` — CI (`make check` + build + smoke test em `-mock`) e Release (tag `v*` → pacotes armv7/arm64)
 
 ## Comandos
 
@@ -24,16 +37,34 @@ make check     # gofmt, go vet, sh -n nos scripts, node --check no app.js
 make release   # dist/phonelab-linux-{armv7,arm64}.tar.gz + SHA256SUMS
 ```
 
-Release: atualizar `CHANGELOG.md`, commit, `git tag vX.Y.Z && git push origin main vX.Y.Z`. O Actions publica.
+Smoke test igual ao da CI: subir `-mock` e `curl -fsS localhost:8090/api/summary`, `/api/apps` e `/`.
 
-## Aparelho de testes (rede local)
+## Orquestração e modelos
 
-- Nexus 5 (`lg-hammerhead`, ARMv7, 2 GB), hostname `nexus`, IP `192.168.68.71`, domínio `nexus.lan`.
-- `ssh user@192.168.68.71` (entra por chave). **`sudo` pede senha: peça ao usuário para rodar comandos com sudo ou para digitar a senha — nunca grave senhas em arquivos.**
-- Painel: `http://192.168.68.71:8090`. Serviço: `phonelab` (`journalctl -u phonelab -n 50`).
-- Config `/etc/phonelab/config.json` (0600), estado `/var/lib/phonelab`, binário `/usr/local/bin/phonelab`.
-- Para testar uma build no aparelho: `make release`, `scp dist/phonelab-linux-armv7.tar.gz user@192.168.68.71:` e no aparelho `tar xzf … && cd phonelab-linux-armv7 && sudo sh install.sh` (ou enviar pela página Ajustes → Atualizar o painel).
-- O Mac do usuário usa VPN (Pritunl) que impõe DNS; `nexus.lan` resolve via `/etc/resolver/lan`.
+- Delegue a subagentes (`Explore`, `general-purpose`, `Plan`) só quando o benefício superar o custo de contexto e coordenação. O projeto é pequeno: na maioria das vezes, faça direto.
+- Haiku: tarefas mecânicas e de baixo risco (textos, docs, renomeações, ajustes de formatação).
+- Sonnet: funcionalidades, endpoints, telas, apps novos na loja e refatorações moderadas.
+- Opus: arquitetura, segurança (auth, comandos como root, firewall, instalador, self-update) e problemas difíceis de hardware.
+- Modelos são preferências, não obrigações; priorize a capacidade necessária. Você mantém a responsabilidade pela qualidade final.
+- Para revisão, use `/code-review` ou `ponytail:ponytail-review` conforme o risco.
+- Não repita investigações nem delegue a mesma análise a vários agentes.
+
+## Planejamento e execução
+
+- Entenda requisitos, contratos (rotas `/api/*`, formato de `config.json`, perfis em `devices/*.json`) e padrões antes de implementar.
+- Tarefa simples: execute direto, sem plano persistente.
+- Tarefa complexa: planeje etapas verificáveis na conversa; atualize `docs/BACKLOG.md` só quando mudar o roteiro ou o critério de pronto.
+- Resolva decisões relevantes no planejamento, sem duplicar o código final.
+- Não peça aprovação entre fases já autorizadas.
+
+## Skills e economia de tokens
+
+- **Ponytail:** KISS, YAGNI, menor mudança completa; sem dependências externas no Go.
+- **Superpowers:** debugging sistemático (`systematic-debugging`) e `verification-before-completion` conforme a tarefa. Sem TDD por enquanto.
+- **Planejar e executar tarefas:** coordenação proporcional à complexidade.
+- **frontend-design:** só para mudanças visuais em `panel/web/` (acessibilidade e leveza: o painel roda num celular antigo).
+- **headroom:peek** para arquivos grandes (`main.go`, `apps.go`, `app.js`): leia só o trecho necessário.
+- Não carregue skills irrelevantes (Vercel, Supabase, React/Next.js não se aplicam) nem repita processos equivalentes.
 
 ## Convenções
 
@@ -42,13 +73,40 @@ Release: atualizar `CHANGELOG.md`, commit, `git tag vX.Y.Z && git push origin ma
 - Ações destrutivas pedem confirmação na interface; comandos como root só para serviços/apps em listas permitidas.
 - Sem senhas padrão: apps geram senha e gravam em `$APPS/<id>.info`.
 - Todo recurso novo precisa funcionar em `-mock` (para dev e CI).
+- Scripts em POSIX sh compatível com busybox ash (sem bashismos).
 - Textos voltados ao usuário: PT-BR, claros, sem jargão desnecessário.
-- Aprendizados do aparelho real (ver `docs/pt-br/09-problemas-comuns.md`): o kernel reseta energia/tela no boot e ao reconectar o carregador (por isso `powerKeeper` reaplica a cada 30 s); `systemd-resolved` precisa de `mask` (e dos sockets); NetworkManager precisa de `dns=none`.
+- Aprendizados do aparelho real: o kernel reseta energia/tela no boot e ao reconectar o carregador (por isso `powerKeeper` reaplica a cada 30 s); `systemd-resolved` precisa de `mask` (e dos sockets); NetworkManager precisa de `dns=none`.
+
+## Código, ferramentas e validação
+
+- Reutilize padrões existentes; evite dependências e abstrações prematuras.
+- Priorize segurança, legibilidade e tratamento de erro explícito.
+- Use `Read`, `Grep` e `Glob` para inspeção; `Edit` e `Write` para edição. Não use shell para reescrever arquivos.
+- Trabalhe com caminhos relativos à raiz do repositório.
+- Preserve alterações existentes e revise o diff (`git diff`) antes de concluir.
+- **Sem testes automatizados por enquanto:** não crie `_test.go` nem suítes de teste até o usuário pedir.
+- Validação: `make check`. Mudou rota/tela: conferir em `make dev` (`-mock`). Mudou energia, rede, instalador ou apps: conferir no aparelho (com autorização).
+- Nunca declare verificações sem evidência.
+
+## Aparelho de testes (rede local)
+
+- Nexus 5 (`lg-hammerhead`, ARMv7, 2 GB), hostname `nexus`, IP `192.168.68.71`, domínio `nexus.lan`.
+- `ssh user@192.168.68.71` (entra por chave). **`sudo` pede senha: peça ao usuário para rodar comandos com sudo ou para digitar a senha — nunca grave senhas em arquivos.**
+- Painel: `http://192.168.68.71:8090`. Serviço: `phonelab` (`journalctl -u phonelab -n 50`).
+- Config `/etc/phonelab/config.json` (0600), estado `/var/lib/phonelab`, binário `/usr/local/bin/phonelab`.
+- Testar uma build: `make release`, `scp dist/phonelab-linux-armv7.tar.gz user@192.168.68.71:` e no aparelho `tar xzf … && cd phonelab-linux-armv7 && sudo sh install.sh` (ou Ajustes → Atualizar o painel).
+- O Mac do usuário usa VPN (Pritunl) que impõe DNS; `nexus.lan` resolve via `/etc/resolver/lan`.
+
+## Aprovações e entrega
+
+- Autonomia para implementar e validar localmente dentro do escopo aprovado.
+- Solicite aprovação para mudanças de escopo, arquitetura, dependências, formato de `config.json`/estado e rotas `/api/*` públicas.
+- Solicite autorização para operações destrutivas, mudanças no aparelho (instalar build, `sudo`, reiniciar serviços), commit, push, tag e release.
+- Release: atualizar `CHANGELOG.md`, commit, `git tag vX.Y.Z && git push origin main vX.Y.Z`. O Actions publica.
+- Ao concluir, informe apenas: **Implementado, Validado e Pendências**.
 
 ## Estado atual
 
-- v0.1.1 publicada e instalada no Nexus (migração da versão de testes "painel" funcionou; download via Releases testado).
+- v0.1.1 publicada e instalada no Nexus. Próximos passos: Fase 2 em `docs/BACKLOG.md`.
 
-## Backlog
-
-As tarefas das próximas fases estão em `docs/BACKLOG.md` (IDs B1–B4 e T1–T44, com prioridade, tamanho, dependências e critério de pronto). Siga a "Ordem sugerida" de lá. Ao concluir uma tarefa, marque os critérios no BACKLOG.md e feche a issue correspondente (`[ID] título`) se ela existir.
+**Regra final:** pense antes de implementar, reutilize antes de criar, simplifique antes de abstrair e verifique antes de concluir.
