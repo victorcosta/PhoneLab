@@ -119,6 +119,8 @@ i[data-icon] svg { width: 100%; height: 100%; stroke: currentColor; fill: none; 
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
 .nav a.active { background: var(--accent-soft); color: var(--accent); }
+.nav a { position: relative; }
+.nav-dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .sidebar-foot { margin-top: auto; }
 .link-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; background: none; border-radius: 9px; color: var(--muted); cursor: pointer; }
 .link-btn:hover { background: var(--surface-2); color: var(--text); }

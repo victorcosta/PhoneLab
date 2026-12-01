@@ -62,9 +62,9 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
 | T15 | ✅ [Consultar o último Release no GitHub](#t15) | Alta | P | — |
-| T16 | [Atualizar o painel direto do GitHub](#t16) | Alta | M | T15 |
-| T17 | [Aviso de nova versão](#t17) | Média | P | T15 |
-| T18 | [Verificação diária automática](#t18) | Baixa | P | T15 |
+| T16 | ✅ [Atualizar o painel direto do GitHub](#t16) | Alta | M | T15 |
+| T17 | ✅ [Aviso de nova versão](#t17) | Média | P | T15 |
+| T18 | ✅ [Verificação diária automática](#t18) | Baixa | P | T15 |
 
 ### E4 · Qualidade e testes
 
@@ -340,7 +340,7 @@ Pronto quando:
 - [x] Repositório configurável na config (forks)
 
 ### T16
-**Atualizar o painel direto do GitHub** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Atualizar o painel direto do GitHub** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Alta · Tamanho: M (2–4 dias) · Depende de: T15
 
@@ -348,28 +348,28 @@ Baixar o pacote da arquitetura certa, conferir com o SHA256SUMS do Release e rea
 
 Pronto quando:
 - [x] Botão 'Atualizar para vX.Y.Z' em Ajustes
-- [ ] Hash errado aborta sem trocar nada
+- [x] Hash errado aborta sem trocar nada
 - [x] Envio manual de arquivo continua disponível
 
 ### T17
-**Aviso de nova versão** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Aviso de nova versão** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Média · Tamanho: P (até 1 dia) · Depende de: T15
 
 Badge em Ajustes e no menu quando há versão nova, com o resumo do changelog do Release.
 
 Pronto quando:
-- [ ] Aviso some depois de atualizar
+- [x] Aviso some depois de atualizar
 
 ### T18
-**Verificação diária automática** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Verificação diária automática** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Baixa · Tamanho: P (até 1 dia) · Depende de: T15
 
 Checagem diária (desligável) com alerta pelo ntfy quando há atualização.
 
 Pronto quando:
-- [ ] Opção em Ajustes, ligada por padrão
+- [x] Opção em Ajustes, ligada por padrão
 
 ### T19
 **Testes unitários do backend** · Qualidade e testes · Fase 2 — loja aberta e primeiro acesso (v0.2)

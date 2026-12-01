@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -198,6 +199,7 @@ var (
 	relCache *release
 	ghClient = &http.Client{Timeout: 15 * time.Second}
 	dlClient = &http.Client{Timeout: 5 * time.Minute} // Wi-Fi do celular pode ser lento
+	ghBase   = "https://github.com/"                  // de onde vêm os pacotes dos Releases
 )
 
 // latestRelease consulta o último Release; guarda por 6 h (a API sem token aceita 60 consultas/hora).
@@ -331,7 +333,7 @@ func handleUpdateGitHub(w http.ResponseWriter, r *http.Request) {
 		arch = "armv7"
 	}
 	name := "phonelab-linux-" + arch + ".tar.gz"
-	base := "https://github.com/" + repo() + "/releases/download/" + rel.Tag + "/"
+	base := ghBase + repo() + "/releases/download/" + rel.Tag + "/"
 	sums, err := download(base+"SHA256SUMS", 1<<16)
 	if err != nil {
 		writeErr(w, 502, err.Error())
@@ -357,6 +359,38 @@ func handleUpdateGitHub(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	installPanel(w, data)
+}
+
+// updateKeeper: uma vez por dia, avisa pelo ntfy quando sai versão nova (desligável em Ajustes).
+func updateKeeper() {
+	time.Sleep(10 * time.Minute)
+	for {
+		if boolOr(cfg.UpdateCheck, true) {
+			rel, err := latestRelease(false) // o cache é de 6 h: aqui sempre consulta de novo
+			if err != nil {
+				log.Printf("verificação de atualização: %v", err)
+			} else if rel.Newer {
+				alertOnce("update-"+rel.Tag, "PhoneLab "+rel.Tag+" disponível", "Atualize em Ajustes → Atualizar o painel.", "arrow_up", 7*24*time.Hour)
+			}
+		}
+		time.Sleep(24 * time.Hour)
+	}
+}
+
+func handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 256)).Decode(&body); err != nil {
+		writeErr(w, 400, "pedido inválido")
+		return
+	}
+	cfg.UpdateCheck = &body.On
+	if err := saveConfig(); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func archName() string {

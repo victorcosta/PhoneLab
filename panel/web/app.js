@@ -1110,6 +1110,10 @@ pages.ajustes = async function () {
         <div class="card-head"><h2>${icon("grid")} Atualizar o painel</h2><span class="badge" id="pv-ver">versão …</span></div>
         <p class="muted-sm" style="margin:0 0 10px">Aparelho: <b>${esc((settings.device || {}).name || "?")}</b> · perfil <span class="mono">${esc((settings.device || {}).id || "?")}</span></p>
         <div id="pv-gh"><div class="skeleton" style="padding:10px 0">Verificando o GitHub…</div></div>
+        <div class="row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:14px">
+          <div><b style="font-weight:600">Verificar todo dia</b><div class="muted-sm">Avisa pelo ntfy quando sai uma versão nova${settings.ntfy_installed ? "" : " (instale o ntfy na Loja para receber no celular)"}.</div></div>
+          <label class="switch"><input type="checkbox" id="pv-daily" ${settings.update_check ? "checked" : ""}><span></span></label>
+        </div>
         <h3 style="margin:18px 0 6px;font-size:14px">Ou envie o arquivo manualmente</h3>
         <p class="muted" style="margin:0 0 12px;font-size:13px">Envie o <span class="mono">phonelab-*.tar.gz</span> novo (baixado dos Releases no GitHub). O painel confere o arquivo, testa a versão nova no servidor e só então troca e reinicia. As configurações e as senhas são mantidas.</p>
         <label class="btn" style="position:relative;overflow:hidden">${icon("download")}<span id="pv-label">Escolher arquivo…</span>
@@ -1196,6 +1200,7 @@ pages.ajustes = async function () {
       $("#pv-gh-check").onclick = () => loadRel(true);
       return;
     }
+    setUpdateDot(r.newer);
     if (route.current !== "ajustes") return;
     $("#pv-ver").classList.toggle("warn", r.newer);
     const when = new Date(r.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -1225,6 +1230,10 @@ pages.ajustes = async function () {
     };
   };
   loadRel(false);
+  $("#pv-daily").onchange = async e => {
+    try { await api("/api/panel/update-check", { body: { on: e.target.checked } }); toast(e.target.checked ? "Verificação diária ligada" : "Verificação diária desligada"); }
+    catch (err) { e.target.checked = !e.target.checked; toast(err.message, true); }
+  };
   $("#pv-file").onchange = e => {
     const f = e.target.files[0];
     $("#pv-label").textContent = f ? f.name : "Escolher arquivo…";
@@ -1404,6 +1413,13 @@ function showLogin() {
   $("#login").classList.remove("hidden");
   setTimeout(() => $("#login-pass").focus(), 50);
 }
+/* ponto no menu Ajustes quando há versão nova do painel (some sozinho depois de atualizar) */
+function setUpdateDot(on) {
+  const a = $('#nav a[data-route="ajustes"]');
+  let dot = a.querySelector(".nav-dot");
+  if (on && !dot) { dot = document.createElement("span"); dot.className = "nav-dot"; dot.title = "Nova versão do painel"; a.appendChild(dot); }
+  if (!on && dot) dot.remove();
+}
 function showSetup(s) {
   clearTimers();
   $("#login").classList.add("hidden");
@@ -1442,6 +1458,7 @@ async function showApp() {
   $("#login").classList.add("hidden");
   $("#app").classList.remove("hidden");
   await Promise.all([loadLinks(), api("/api/settings").then(st => { DOMAIN = st.domain || DOMAIN; DEVICE = st; }).catch(() => { })]);
+  api("/api/panel/latest").then(r => setUpdateDot(r.newer)).catch(() => { });
   api("/api/summary").then(sm => { HOST = sm.host; SERVER_IP = sm.ip; $("#brand-host").textContent = sm.host; $("#brand-ip").textContent = sm.ip || "—"; document.title = sm.host + " · PhoneLab"; }).catch(() => { });
   route();
 }

@@ -398,6 +398,7 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 		"has_screen":     screenNow() >= 0,
 		"limit_mode":     limitMode(),
 		"screen_now":     screenNow(),
+		"update_check":   boolOr(cfg.UpdateCheck, true),
 	})
 }
 

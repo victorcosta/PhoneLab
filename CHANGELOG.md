@@ -7,6 +7,9 @@
 - Nova página **Configurar o roteador** (Ajustes), com passo a passo por fabricante e teste ao vivo do DNS.
 - Instalador mínimo: prepara o sistema e instala só o Caddy e o painel. Saem as opções `--domain` e `--no-netdata`.
 - Quem vem da v0.1 não perde nada: AdGuard e Netdata aparecem como apps instalados.
+- Atualizações: ponto no menu Ajustes quando há versão nova do painel (some depois de atualizar).
+- Atualizações: verificação diária com aviso pelo ntfy, ligada por padrão e desligável em Ajustes → Atualizar o painel.
+- Nexus 5: o perfil do aparelho voltou a ser detectado (`lge,hammerhead`); limite de carga e controles de energia aplicados de novo.
 
 ## v0.2.0
 

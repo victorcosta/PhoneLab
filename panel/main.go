@@ -66,6 +66,7 @@ type Config struct {
 	ChargeLimit80 *bool `json:"charge_limit80,omitempty"` // legado (v ≤ 2026.12.01-3)
 	ChargeLimit   int   `json:"charge_limit,omitempty"`   // % máximo da bateria (50–100)
 	ScreenOff     *bool `json:"screen_off,omitempty"`
+	UpdateCheck   *bool `json:"update_check,omitempty"` // aviso diário de versão nova (padrão: ligado)
 	ScreenLevel   int   `json:"screen_level,omitempty"` // brilho em % quando a tela fica acesa
 	InputMA       int   `json:"input_current_ma,omitempty"`
 }
@@ -1140,6 +1141,7 @@ func main() {
 	if !mock {
 		migrateCoreApps()
 		go catalogKeeper()
+		go updateKeeper()
 	} else if setupNeeded() {
 		mockInstalled = map[string]bool{} // primeiro acesso simulado: aparelho recém-instalado
 		mockCaddy = mockCaddy[:strings.Index(mockCaddy, "\n\n")+1]
@@ -1171,6 +1173,7 @@ func main() {
 	mux.HandleFunc("POST /api/panel/rollback", requireAuth(handleRollback))
 	mux.HandleFunc("GET /api/panel/latest", requireAuth(handleLatest))
 	mux.HandleFunc("POST /api/panel/update-github", requireAuth(handleUpdateGitHub))
+	mux.HandleFunc("POST /api/panel/update-check", requireAuth(handleUpdateCheck))
 	mux.HandleFunc("GET /api/me", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]bool{"ok": true}) }))
 	mux.HandleFunc("GET /api/summary", requireAuth(handleSummary))
 	mux.HandleFunc("GET /api/history", requireAuth(handleHistory))
