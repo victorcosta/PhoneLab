@@ -38,13 +38,13 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
 | T1 | ✅ [Definir o formato do catálogo de apps](#t1) | Alta | P | — |
-| T2 | [Mover os 7 apps atuais para catalog/*.json](#t2) | Alta | P | T1 |
-| T3 | [CI: validar e publicar o catálogo](#t3) | Alta | M | T1 |
+| T2 | ✅ [Mover os 7 apps atuais para catalog/*.json](#t2) | Alta | P | T1 |
+| T3 | ✅ [CI: validar e publicar o catálogo](#t3) | Alta | M | T1 |
 | T4 | [Painel: carregar catálogo embutido + catálogo publicado](#t4) | Alta | M | T2, T3 |
 | T5 | ✅ [Filtrar apps por arquitetura e versão mínima](#t5) | Média | P | T4 |
 | T6 | ✅ [Checar conflito de porta antes de instalar](#t6) | Média | P | T4 |
 | T7 | ✅ [Atualizar o guia 'Adicionar um app' para o novo formato](#t7) | Média | P | T2 |
-| T8 | [Comando local para testar um app do catálogo](#t8) | Baixa | P | T2 |
+| T8 | ✅ [Comando local para testar um app do catálogo](#t8) | Baixa | P | T2 |
 
 ### E2 · Primeiro acesso e núcleo como apps
 
@@ -190,7 +190,7 @@ Pronto quando:
 - [x] Exemplo completo de um app
 
 ### T2
-**Mover os 7 apps atuais para catalog/*.json** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Mover os 7 apps atuais para catalog/*.json** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Alta · Tamanho: P (até 1 dia) · Depende de: T1
 
@@ -198,10 +198,10 @@ File Browser, Syncthing, Memos, ntfy, Radicale, Navidrome e Forgejo saem do `cat
 
 Pronto quando:
 - [x] Um arquivo por app em `catalog/`
-- [ ] Comportamento idêntico ao atual em -mock e no aparelho
+- [x] Comportamento idêntico ao atual em -mock e no aparelho
 
 ### T3
-**CI: validar e publicar o catálogo** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **CI: validar e publicar o catálogo** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Alta · Tamanho: M (2–4 dias) · Depende de: T1
 
@@ -209,7 +209,7 @@ Workflow valida cada app contra o esquema (portas únicas, ids únicos, campos o
 
 Pronto quando:
 - [x] PR com app inválido falha no CI
-- [ ] `index.json` disponível em URL estável
+- [x] `index.json` disponível em URL estável
 
 ### T4
 **Painel: carregar catálogo embutido + catálogo publicado** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
@@ -254,14 +254,14 @@ Pronto quando:
 - [x] Pessoa sem conhecer Go consegue propor um app só com o guia
 
 ### T8
-**Comando local para testar um app do catálogo** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Comando local para testar um app do catálogo** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Baixa · Tamanho: P (até 1 dia) · Depende de: T2
 
 `phonelab app-test catalog/x.json` no aparelho: instala, verifica serviço/porta/endereço, desinstala.
 
 Pronto quando:
-- [ ] Relatório de sucesso/falha por etapa
+- [x] Relatório de sucesso/falha por etapa
 
 ### T9
 **Instalador mínimo** · Primeiro acesso e núcleo como apps · Fase 2 — loja aberta e primeiro acesso (v0.2)

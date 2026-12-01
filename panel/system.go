@@ -38,7 +38,7 @@ func (j *Job) log(format string, a ...any) {
 	defer j.mu.Unlock()
 	j.Lines = append(j.Lines, fmt.Sprintf(format, a...))
 	if j.echo { // app-test no terminal
-		fmt.Println("    " + j.Lines[len(j.Lines)-1])
+		fmt.Println("    " + strings.ReplaceAll(j.Lines[len(j.Lines)-1], "\n", "\n    "))
 	}
 	if len(j.Lines) > 2000 {
 		j.Lines = j.Lines[len(j.Lines)-2000:]
