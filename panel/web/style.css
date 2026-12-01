@@ -399,7 +399,9 @@ textarea.code {
 .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .secret { font: 13px/1.6 var(--mono); white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; user-select: all; }
-.settings-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+/* colunas em vez de grade: cada caixa encaixa logo abaixo da anterior, sem buracos */
+.settings-grid { columns: 380px; column-gap: 16px; }
+.settings-grid > * { break-inside: avoid; margin: 0 0 16px; }
 .field-col { display: flex; flex-direction: column; gap: 8px; }
 .field-col input.field { width: 100%; }
 .pkglist { font: 12px/1.6 var(--mono); color: var(--muted); max-height: 160px; overflow: auto; margin: 10px 0; }
