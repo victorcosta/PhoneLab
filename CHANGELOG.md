@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3
+
+- Ajustes: caixas organizadas em colunas, sem espaço sobrando entre elas.
+
 ## v0.1.2
 
 - Painel: Ajustes → Atualizar o painel verifica o último Release no GitHub e atualiza com um clique (confere o pacote com o `SHA256SUMS`; o envio manual continua disponível).
