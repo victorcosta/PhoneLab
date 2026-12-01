@@ -1078,6 +1078,8 @@ pages.ajustes = async function () {
       <div class="card">
         <div class="card-head"><h2>${icon("grid")} Atualizar o painel</h2><span class="badge" id="pv-ver">versão …</span></div>
         <p class="muted-sm" style="margin:0 0 10px">Aparelho: <b>${esc((settings.device || {}).name || "?")}</b> · perfil <span class="mono">${esc((settings.device || {}).id || "?")}</span></p>
+        <div id="pv-gh"><div class="skeleton" style="padding:10px 0">Verificando o GitHub…</div></div>
+        <h3 style="margin:18px 0 6px;font-size:14px">Ou envie o arquivo manualmente</h3>
         <p class="muted" style="margin:0 0 12px;font-size:13px">Envie o <span class="mono">phonelab-*.tar.gz</span> novo (baixado dos Releases no GitHub). O painel confere o arquivo, testa a versão nova no servidor e só então troca e reinicia. As configurações e as senhas são mantidas.</p>
         <label class="btn" style="position:relative;overflow:hidden">${icon("download")}<span id="pv-label">Escolher arquivo…</span>
           <input type="file" id="pv-file" accept=".gz,.tgz,application/gzip,application/x-gzip,application/octet-stream" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
@@ -1153,6 +1155,45 @@ pages.ajustes = async function () {
       };
     }
   }).catch(() => { });
+  const loadRel = async (refresh) => {
+    $("#pv-gh").innerHTML = `<div class="skeleton" style="padding:10px 0">Verificando o GitHub…</div>`;
+    let r;
+    try { r = await api("/api/panel/latest" + (refresh ? "?refresh=1" : "")); }
+    catch (err) {
+      if (route.current !== "ajustes") return;
+      $("#pv-gh").innerHTML = `<div class="output err">${esc(err.message)}</div><button class="btn" id="pv-gh-check" style="margin-top:10px">${icon("refresh")}Tentar de novo</button>`;
+      $("#pv-gh-check").onclick = () => loadRel(true);
+      return;
+    }
+    if (route.current !== "ajustes") return;
+    $("#pv-ver").classList.toggle("warn", r.newer);
+    const when = new Date(r.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+    $("#pv-gh").innerHTML = `
+      <p class="muted" style="margin:0;font-size:13px">${r.newer ? `Nova versão disponível no GitHub: <b>${esc(r.tag)}</b>.` : `O painel está na versão mais nova (${esc(r.tag)}).`} <span class="muted-sm">Verificado ${when}</span></p>
+      ${r.newer && r.notes ? `<div class="pkglist" style="white-space:pre-wrap">${esc(r.notes)}</div>` : ""}
+      <div class="form-row" style="margin-top:10px">
+        ${r.newer ? `<button class="btn primary" id="pv-gh-go">${icon("download")}Atualizar para ${esc(r.tag)}</button>` : ""}
+        <button class="btn" id="pv-gh-check">${icon("refresh")}Verificar agora</button>
+      </div>
+      <div id="pv-gh-out"></div>`;
+    $("#pv-gh-check").onclick = () => loadRel(true);
+    if (!r.newer) return;
+    const go = $("#pv-gh-go");
+    go.onclick = async () => {
+      if (!confirm(`Atualizar o painel para ${r.tag}?\n\nO painel baixa a versão do GitHub, confere o arquivo e reinicia (alguns segundos). O DNS e os apps não são afetados.`)) return;
+      go.disabled = true;
+      $("#pv-gh-out").innerHTML = `<div class="job-status" style="margin-top:10px"><span class="spinner"></span>Baixando e conferindo ${esc(r.tag)}…</div>`;
+      try {
+        const res = await api("/api/panel/update-github", { body: {} });
+        $("#pv-gh-out").innerHTML = `<div class="output ok">Versão ${esc(res.old)} → ${esc(res.new)}</div>`;
+        if (res.restarting) waitRestart(`Instalando a versão ${res.new}. A página recarrega sozinha.`);
+      } catch (err) {
+        $("#pv-gh-out").innerHTML = `<div class="output err">${esc(err.message)}</div>`;
+        go.disabled = false;
+      }
+    };
+  };
+  loadRel(false);
   $("#pv-file").onchange = e => {
     const f = e.target.files[0];
     $("#pv-label").textContent = f ? f.name : "Escolher arquivo…";
@@ -1285,6 +1326,8 @@ $("#login-form").onsubmit = async e => {
   try { await api("/api/login", { body: { password: $("#login-pass").value } }); $("#login-pass").value = ""; showApp(); }
   catch (err) { $("#login-error").textContent = err.message; }
 };
+// Safari nem sempre envia o formulário com Enter no campo de senha; garante o envio
+$("#login-pass").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("#login-form").requestSubmit(); } };
 $("#theme-btn").onclick = () => applyTheme(THEMES[(THEMES.indexOf(getTheme()) + 1) % THEMES.length]);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (getTheme() === "auto") applyTheme("auto"); });
 $("#logout").onclick = async () => { await api("/api/logout", { body: {} }).catch(() => { }); showLogin(); };

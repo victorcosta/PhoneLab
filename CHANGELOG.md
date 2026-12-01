@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.2
+
+- Painel: Ajustes → Atualizar o painel verifica o último Release no GitHub e atualiza com um clique (confere o pacote com o `SHA256SUMS`; o envio manual continua disponível).
+- Config: campo opcional `repo` (`dono/repo`) para buscar atualizações de um fork.
+- Login: Enter no campo de senha entra (no Safari, antes não funcionava).
+
 ## v0.1.1
 
 - Instalador: rodado via `wget … | sh`, agora sempre baixa o painel dos Releases (antes usava um binário que estivesse na pasta atual).

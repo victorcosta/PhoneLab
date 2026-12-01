@@ -7,14 +7,19 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -79,6 +84,11 @@ func handleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "arquivo grande demais")
 		return
 	}
+	installPanel(w, data)
+}
+
+// installPanel confere o pacote, testa a versão nova, guarda a atual em .bak, troca e reinicia.
+func installPanel(w http.ResponseWriter, data []byte) {
 	bin, err := extractPanelBinary(data)
 	if err != nil {
 		writeErr(w, 400, err.Error())
@@ -159,6 +169,194 @@ func handleVersion(w http.ResponseWriter, r *http.Request) {
 	self, _ = filepath.EvalSymlinks(self)
 	_, err := os.Stat(self + ".bak")
 	writeJSON(w, map[string]any{"version": version, "has_backup": err == nil || mock})
+}
+
+// ---- atualização pelos Releases do GitHub
+
+const defaultRepo = "victorcosta/PhoneLab"
+
+func repo() string {
+	if cfg.Repo != "" {
+		return cfg.Repo
+	}
+	return defaultRepo
+}
+
+type release struct {
+	Tag       string    `json:"tag"`
+	Name      string    `json:"name"`
+	Notes     string    `json:"notes"`
+	URL       string    `json:"url"`
+	Published string    `json:"published"`
+	Current   string    `json:"current"`
+	Newer     bool      `json:"newer"`
+	Checked   time.Time `json:"checked"`
+}
+
+var (
+	relMu    sync.Mutex
+	relCache *release
+	ghClient = &http.Client{Timeout: 15 * time.Second}
+	dlClient = &http.Client{Timeout: 5 * time.Minute} // Wi-Fi do celular pode ser lento
+)
+
+// latestRelease consulta o último Release; guarda por 6 h (a API sem token aceita 60 consultas/hora).
+func latestRelease(refresh bool) (release, error) {
+	relMu.Lock()
+	defer relMu.Unlock()
+	if relCache != nil && !refresh && time.Since(relCache.Checked) < 6*time.Hour {
+		return *relCache, nil
+	}
+	var rel release
+	if mock {
+		rel = release{Tag: "v9.9.9", Name: "PhoneLab v9.9.9 (simulação)", Notes: "- Exemplo de novidade\n- Exemplo de correção", URL: "https://github.com/" + repo() + "/releases", Published: time.Now().Format(time.RFC3339)}
+	} else {
+		req, _ := http.NewRequest("GET", "https://api.github.com/repos/"+repo()+"/releases/latest", nil)
+		req.Header.Set("Accept", "application/vnd.github+json")
+		req.Header.Set("User-Agent", "phonelab/"+version)
+		resp, err := ghClient.Do(req)
+		if err != nil {
+			return rel, fmt.Errorf("não consegui falar com o GitHub: %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode == 404 {
+			return rel, fmt.Errorf("nenhum Release publicado em %s", repo())
+		}
+		if resp.StatusCode != 200 {
+			return rel, fmt.Errorf("o GitHub respondeu %s", resp.Status)
+		}
+		var gh struct {
+			TagName     string `json:"tag_name"`
+			Name        string `json:"name"`
+			Body        string `json:"body"`
+			HTMLURL     string `json:"html_url"`
+			PublishedAt string `json:"published_at"`
+		}
+		if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&gh); err != nil {
+			return rel, fmt.Errorf("resposta inválida do GitHub: %v", err)
+		}
+		rel = release{Tag: gh.TagName, Name: gh.Name, Notes: gh.Body, URL: gh.HTMLURL, Published: gh.PublishedAt}
+	}
+	rel.Current = version
+	rel.Newer = newerVersion(rel.Tag, version)
+	rel.Checked = time.Now()
+	relCache = &rel
+	return rel, nil
+}
+
+// semver lê "vX.Y.Z"; o que vier depois (como "-3-gabc123-dirty") é ignorado.
+func semver(s string) (v [3]int, ok bool) {
+	parts := strings.SplitN(strings.TrimPrefix(s, "v"), ".", 3)
+	if len(parts) != 3 {
+		return v, false
+	}
+	if i := strings.IndexFunc(parts[2], func(r rune) bool { return r < '0' || r > '9' }); i >= 0 {
+		parts[2] = parts[2][:i]
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return v, false
+		}
+		v[i] = n
+	}
+	return v, true
+}
+
+func newerVersion(latest, current string) bool {
+	l, ok := semver(latest)
+	if !ok {
+		return false
+	}
+	c, ok := semver(current)
+	if !ok {
+		return true // build sem tag ("dev"): qualquer Release é novidade
+	}
+	for i := range l {
+		if l[i] != c[i] {
+			return l[i] > c[i]
+		}
+	}
+	return false
+}
+
+func download(url string, max int64) ([]byte, error) {
+	name := url[strings.LastIndex(url, "/")+1:]
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Set("User-Agent", "phonelab/"+version)
+	resp, err := dlClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("não consegui baixar %s: %v", name, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("não consegui baixar %s (o GitHub respondeu %s)", name, resp.Status)
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	if err != nil {
+		return nil, fmt.Errorf("download de %s interrompido: %v", name, err)
+	}
+	if int64(len(b)) > max {
+		return nil, fmt.Errorf("%s é grande demais", name)
+	}
+	return b, nil
+}
+
+func handleLatest(w http.ResponseWriter, r *http.Request) {
+	rel, err := latestRelease(r.URL.Query().Get("refresh") == "1")
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	writeJSON(w, rel)
+}
+
+// handleUpdateGitHub baixa o pacote deste processador, confere com o SHA256SUMS e instala.
+func handleUpdateGitHub(w http.ResponseWriter, r *http.Request) {
+	rel, err := latestRelease(false)
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	if !rel.Newer {
+		writeErr(w, 400, "o painel já está na versão mais nova ("+version+")")
+		return
+	}
+	if mock {
+		writeJSON(w, map[string]any{"ok": true, "old": version, "new": rel.Tag + " (simulação)", "restarting": false})
+		return
+	}
+	arch := runtime.GOARCH
+	if arch == "arm" {
+		arch = "armv7"
+	}
+	name := "phonelab-linux-" + arch + ".tar.gz"
+	base := "https://github.com/" + repo() + "/releases/download/" + rel.Tag + "/"
+	sums, err := download(base+"SHA256SUMS", 1<<16)
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	want := ""
+	for _, line := range strings.Split(string(sums), "\n") {
+		if f := strings.Fields(line); len(f) == 2 && strings.TrimPrefix(f[1], "*") == name {
+			want = strings.ToLower(f[0])
+		}
+	}
+	if want == "" {
+		writeErr(w, 502, "o Release "+rel.Tag+" não tem o pacote para este processador ("+name+")")
+		return
+	}
+	data, err := download(base+name, maxUpload)
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want {
+		writeErr(w, 502, "o arquivo baixado não confere com o SHA256SUMS do Release; nada foi trocado")
+		return
+	}
+	installPanel(w, data)
 }
 
 func archName() string {

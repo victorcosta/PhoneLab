@@ -59,8 +59,9 @@ type Config struct {
 	AdGuardWorkdir string     `json:"adguard_workdir"`
 	StateDir       string     `json:"state_dir"`
 	NtfyTopic      string     `json:"ntfy_topic"`
-	Domain         string     `json:"domain"` // domínio base: painel em <domain>, apps em <app>.<domain>
-	Device         string     `json:"device"` // perfil de aparelho ("auto" = detectar)
+	Domain         string     `json:"domain"`         // domínio base: painel em <domain>, apps em <app>.<domain>
+	Device         string     `json:"device"`         // perfil de aparelho ("auto" = detectar)
+	Repo           string     `json:"repo,omitempty"` // "dono/repo" dos Releases (forks); vazio = oficial
 	// energia: o painel reaplica estes valores (o kernel volta ao padrão no boot)
 	ChargeLimit80 *bool `json:"charge_limit80,omitempty"` // legado (v ≤ 2026.12.01-3)
 	ChargeLimit   int   `json:"charge_limit,omitempty"`   // % máximo da bateria (50–100)
@@ -1124,6 +1125,8 @@ func main() {
 	mux.HandleFunc("GET /api/version", requireAuth(handleVersion))
 	mux.HandleFunc("POST /api/panel/update", requireAuth(handleSelfUpdate))
 	mux.HandleFunc("POST /api/panel/rollback", requireAuth(handleRollback))
+	mux.HandleFunc("GET /api/panel/latest", requireAuth(handleLatest))
+	mux.HandleFunc("POST /api/panel/update-github", requireAuth(handleUpdateGitHub))
 	mux.HandleFunc("GET /api/me", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]bool{"ok": true}) }))
 	mux.HandleFunc("GET /api/summary", requireAuth(handleSummary))
 	mux.HandleFunc("GET /api/history", requireAuth(handleHistory))

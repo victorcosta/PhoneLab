@@ -336,8 +336,8 @@ Prioridade: Alta · Tamanho: P (até 1 dia) · Depende de: —
 Endpoint que consulta a API de Releases do repositório configurado, compara com a versão atual (semver) e guarda o resultado em cache.
 
 Pronto quando:
-- [ ] Funciona sem token (limite da API respeitado com cache de 6 h)
-- [ ] Repositório configurável na config (forks)
+- [x] Funciona sem token (limite da API respeitado com cache de 6 h)
+- [x] Repositório configurável na config (forks)
 
 ### T16
 **Atualizar o painel direto do GitHub** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
@@ -347,9 +347,9 @@ Prioridade: Alta · Tamanho: M (2–4 dias) · Depende de: T15
 Baixar o pacote da arquitetura certa, conferir com o SHA256SUMS do Release e reaproveitar o fluxo de self-update (teste com -version, backup, troca, reinício).
 
 Pronto quando:
-- [ ] Botão 'Atualizar para vX.Y.Z' em Ajustes
+- [x] Botão 'Atualizar para vX.Y.Z' em Ajustes
 - [ ] Hash errado aborta sem trocar nada
-- [ ] Envio manual de arquivo continua disponível
+- [x] Envio manual de arquivo continua disponível
 
 ### T17
 **Aviso de nova versão** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
