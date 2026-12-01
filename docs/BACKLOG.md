@@ -37,13 +37,13 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| T1 | [Definir o formato do catálogo de apps](#t1) | Alta | P | — |
+| T1 | ✅ [Definir o formato do catálogo de apps](#t1) | Alta | P | — |
 | T2 | [Mover os 7 apps atuais para catalog/*.json](#t2) | Alta | P | T1 |
 | T3 | [CI: validar e publicar o catálogo](#t3) | Alta | M | T1 |
 | T4 | [Painel: carregar catálogo embutido + catálogo publicado](#t4) | Alta | M | T2, T3 |
-| T5 | [Filtrar apps por arquitetura e versão mínima](#t5) | Média | P | T4 |
-| T6 | [Checar conflito de porta antes de instalar](#t6) | Média | P | T4 |
-| T7 | [Atualizar o guia 'Adicionar um app' para o novo formato](#t7) | Média | P | T2 |
+| T5 | ✅ [Filtrar apps por arquitetura e versão mínima](#t5) | Média | P | T4 |
+| T6 | ✅ [Checar conflito de porta antes de instalar](#t6) | Média | P | T4 |
+| T7 | ✅ [Atualizar o guia 'Adicionar um app' para o novo formato](#t7) | Média | P | T2 |
 | T8 | [Comando local para testar um app do catálogo](#t8) | Baixa | P | T2 |
 
 ### E2 · Primeiro acesso e núcleo como apps
@@ -179,15 +179,15 @@ Pronto quando:
 - [x] Serviços inexistentes ficam ocultos, com opção 'mostrar todos'
 
 ### T1
-**Definir o formato do catálogo de apps** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Definir o formato do catálogo de apps** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Alta · Tamanho: P (até 1 dia) · Depende de: —
 
 Formato JSON por app: id, versão do item, nome, categoria, ícone, descrição, dicas (com {domain}/{topic}), arquiteturas suportadas, RAM estimada, porta, host, portas extras, scripts install/remove/purge, versão mínima do PhoneLab.
 
 Pronto quando:
-- [ ] Esquema documentado em `catalog/README.md` (JSON Schema)
-- [ ] Exemplo completo de um app
+- [x] Esquema documentado em `catalog/README.md` (JSON Schema)
+- [x] Exemplo completo de um app
 
 ### T2
 **Mover os 7 apps atuais para catalog/*.json** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
@@ -197,7 +197,7 @@ Prioridade: Alta · Tamanho: P (até 1 dia) · Depende de: T1
 File Browser, Syncthing, Memos, ntfy, Radicale, Navidrome e Forgejo saem do `catalog` em apps.go.
 
 Pronto quando:
-- [ ] Um arquivo por app em `catalog/`
+- [x] Um arquivo por app em `catalog/`
 - [ ] Comportamento idêntico ao atual em -mock e no aparelho
 
 ### T3
@@ -208,7 +208,7 @@ Prioridade: Alta · Tamanho: M (2–4 dias) · Depende de: T1
 Workflow valida cada app contra o esquema (portas únicas, ids únicos, campos obrigatórios) e gera `catalog/index.json` com SHA-256, publicado junto com o Release e na branch main.
 
 Pronto quando:
-- [ ] PR com app inválido falha no CI
+- [x] PR com app inválido falha no CI
 - [ ] `index.json` disponível em URL estável
 
 ### T4
@@ -219,39 +219,39 @@ Prioridade: Alta · Tamanho: M (2–4 dias) · Depende de: T2, T3
 O binário embute o catálogo da sua versão (funciona offline). O painel baixa o publicado, verifica o hash, guarda em cache em `/var/lib/phonelab/catalog.json` e usa o mais novo compatível. Botão 'Atualizar catálogo' na página Apps.
 
 Pronto quando:
-- [ ] Sem internet a loja continua funcionando com o embutido
+- [x] Sem internet a loja continua funcionando com o embutido
 - [ ] Catálogo corrompido ou com hash errado é ignorado com aviso
-- [ ] Apps novos aparecem sem atualizar o painel
+- [x] Apps novos aparecem sem atualizar o painel
 
 ### T5
-**Filtrar apps por arquitetura e versão mínima** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Filtrar apps por arquitetura e versão mínima** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Média · Tamanho: P (até 1 dia) · Depende de: T4
 
 Mostrar só o que roda no aparelho (armv7/arm64) e na versão instalada do PhoneLab.
 
 Pronto quando:
-- [ ] Em ARMv7 apps só-arm64 não aparecem (ou aparecem desabilitados com explicação)
+- [x] Em ARMv7 apps só-arm64 não aparecem (ou aparecem desabilitados com explicação)
 
 ### T6
-**Checar conflito de porta antes de instalar** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Checar conflito de porta antes de instalar** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Média · Tamanho: P (até 1 dia) · Depende de: T4
 
 Antes de instalar, verificar se a porta do app já está em uso (`ss -ltn`) ou reservada por outro app.
 
 Pronto quando:
-- [ ] Instalação bloqueada com mensagem clara em caso de conflito
+- [x] Instalação bloqueada com mensagem clara em caso de conflito
 
 ### T7
-**Atualizar o guia 'Adicionar um app' para o novo formato** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Atualizar o guia 'Adicionar um app' para o novo formato** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Média · Tamanho: P (até 1 dia) · Depende de: T2
 
 Reescrever `docs/pt-br/adicionar-app.md` com o formato JSON, validação local e checklist do PR.
 
 Pronto quando:
-- [ ] Pessoa sem conhecer Go consegue propor um app só com o guia
+- [x] Pessoa sem conhecer Go consegue propor um app só com o guia
 
 ### T8
 **Comando local para testar um app do catálogo** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)

@@ -19,7 +19,10 @@ PhoneLab transforma um celular antigo com postmarketOS/Nura (Alpine + systemd) n
 
 - `panel/` — painel em Go, **só stdlib**, um único binário com a interface embutida.
   - `main.go` — config, auth, métricas, AdGuard, serviços, Caddy, rotas
-  - `apps.go` — catálogo da loja (scripts de instalação em sh) + helpers do Caddy/firewall
+  - `apps.go` — instalar/desinstalar apps, conflito de porta + helpers do Caddy/firewall
+  - `catalog.go` — catálogo: embutido (`catalog/apps/*.json`) + publicado na main, validação, `phonelab catalog check|index`
+  - `apptest.go` — `sudo phonelab app-test arquivo.json` (testa um app no aparelho)
+  - `catalog/` — um JSON por app em `apps/`, `schema.json`, `index.json` gerado por `make catalog`
   - `adguard2.go` — aparelhos, consultas, regras, "esquecer" domínio
   - `system.go` — jobs com saída ao vivo, atualizações, energia, Wi-Fi, senha, alertas ntfy, `registerExtra` (rotas)
   - `power.go`, `battemp.go`, `device.go` — energia/temperatura guiadas por `panel/devices/*.json`
@@ -33,7 +36,8 @@ PhoneLab transforma um celular antigo com postmarketOS/Nura (Alpine + systemd) n
 
 ```sh
 make dev       # painel com dados simulados em http://localhost:8090 (sem senha)
-make check     # gofmt, go vet, sh -n nos scripts, node --check no app.js
+make check     # gofmt, go vet, catálogo de apps, sh -n nos scripts, node --check no app.js
+make catalog   # depois de mexer em panel/catalog/apps: valida e regenera o index.json
 make release   # dist/phonelab-linux-{armv7,arm64}.tar.gz + SHA256SUMS
 ```
 

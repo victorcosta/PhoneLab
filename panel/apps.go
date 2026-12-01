@@ -8,32 +8,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 )
-
-type App struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Desc     string   `json:"desc"`
-	Category string   `json:"category"`
-	Icon     string   `json:"icon"`
-	Port     int      `json:"port"`
-	Host     string   `json:"host"` // subdomínio: <host>.<domínio>
-	RAM      int      `json:"ram_mb"`
-	Service  string   `json:"service"`
-	Extra    []string `json:"-"` // portas extras no firewall: "22000/tcp"
-	Install  string   `json:"-"`
-	Remove   string   `json:"-"` // remove programa (sempre)
-	Purge    string   `json:"-"` // apaga dados (opcional)
-	Tips     string   `json:"tips"`
-}
 
 // funções de apoio disponíveis para todos os scripts
 const prelude = `
@@ -80,136 +65,6 @@ dropunit() {
 }
 `
 
-var catalog = []App{
-	{
-		ID: "filebrowser", Name: "File Browser", Category: "Arquivos", Icon: "folder", Port: 8085, Host: "arquivos", RAM: 15, Service: "filebrowser",
-		Desc: "Gerencie os arquivos do servidor pelo navegador: enviar, baixar, renomear e compartilhar.",
-		Tips: "Os arquivos ficam em /srv/arquivos. A pasta Musicas é usada pelo Navidrome.",
-		Install: `
-mkdir -p /srv/arquivos /var/lib/filebrowser
-fetch_bin https://github.com/filebrowser/filebrowser/releases/latest/download/linux-armv7-filebrowser.tar.gz filebrowser /usr/local/bin/filebrowser
-DB=/var/lib/filebrowser/filebrowser.db
-if [ ! -f "$DB" ]; then
-  PASS=$(randpass)
-  /usr/local/bin/filebrowser -d "$DB" config init --address 0.0.0.0 --port 8085 --root /srv/arquivos >/dev/null
-  /usr/local/bin/filebrowser -d "$DB" users add admin "$PASS" --perm.admin >/dev/null
-  printf 'Usuário: admin\nSenha: %s\n\nTroque a senha em Configurações → Perfil.\n' "$PASS" > "$APPS/filebrowser.info"
-  echo "Usuário admin criado (a senha aparece no botão Acesso)"
-fi
-unit filebrowser root /var/lib/filebrowser "/usr/local/bin/filebrowser -d $DB"`,
-		Remove: `dropunit filebrowser; rm -f /usr/local/bin/filebrowser`,
-		Purge:  `rm -rf /var/lib/filebrowser "$APPS/filebrowser.info"; echo "Os arquivos em /srv/arquivos foram mantidos."`,
-	},
-	{
-		ID: "syncthing", Name: "Syncthing", Category: "Arquivos", Icon: "refresh", Port: 8384, Host: "sync", RAM: 40, Service: "syncthing",
-		Extra: []string{"22000/tcp", "22000/udp", "21027/udp"},
-		Desc:  "Sincroniza pastas entre o servidor e seus computadores, sem nuvem.",
-		Tips:  "Instale o Syncthing no computador e adicione o servidor como dispositivo. A pasta padrão fica em /var/lib/syncthing/Sync.",
-		Install: `
-apk add --no-progress syncthing
-mkuser syncthing /var/lib/syncthing
-if [ ! -f /var/lib/syncthing/config.xml ]; then
-  PASS=$(randpass)
-  su -s /bin/sh syncthing -c "syncthing generate --home=/var/lib/syncthing --gui-user=admin --gui-password=$PASS" || true
-  printf 'Usuário: admin\nSenha: %s\n' "$PASS" > "$APPS/syncthing.info"
-fi
-unit syncthing syncthing /var/lib/syncthing "/usr/bin/syncthing serve --no-browser --gui-address=0.0.0.0:8384 --home=/var/lib/syncthing"`,
-		Remove: `dropunit syncthing; apk del --no-progress syncthing || true`,
-		Purge:  `rm -rf /var/lib/syncthing "$APPS/syncthing.info"`,
-	},
-	{
-		ID: "memos", Name: "Memos", Category: "Notas", Icon: "note", Port: 5230, Host: "notas", RAM: 30, Service: "memos",
-		Desc: "Notas rápidas estilo diário, com Markdown, tags e busca. Ótimo no celular.",
-		Tips: "No primeiro acesso, crie sua conta: o primeiro usuário vira administrador. No iPhone, adicione à Tela de Início pelo Safari.",
-		Install: `
-URL=$(gh_asset usememos/memos 'linux_armv7\.tar\.gz$')
-[ -n "$URL" ] || { echo "Não encontrei a versão ARMv7 do Memos"; exit 1; }
-fetch_bin "$URL" memos /usr/local/bin/memos
-mkuser memos /var/lib/memos
-UNIT_ENV="MEMOS_MODE=prod MEMOS_PORT=5230 MEMOS_DATA=/var/lib/memos" unit memos memos /var/lib/memos /usr/local/bin/memos`,
-		Remove: `dropunit memos; rm -f /usr/local/bin/memos`,
-		Purge:  `rm -rf /var/lib/memos`,
-	},
-	{
-		ID: "ntfy", Name: "ntfy", Category: "Sistema", Icon: "bell", Port: 8095, Host: "ntfy", RAM: 15, Service: "ntfy",
-		Desc: "Servidor de notificações. O PhoneLab usa para mandar alertas pro seu celular.",
-		Tips: "No app ntfy do iPhone: Configurações → servidor padrão http://ntfy.{domain} e assine o tópico {topic}. Teste em Ajustes do painel.",
-		Install: `
-URL=$(gh_asset binwiederhier/ntfy 'linux_armv7\.tar\.gz$')
-[ -n "$URL" ] || { echo "Não encontrei a versão ARMv7 do ntfy"; exit 1; }
-fetch_bin "$URL" ntfy /usr/local/bin/ntfy
-mkuser ntfy /var/lib/ntfy
-mkdir -p /var/lib/ntfy/attachments; chown -R ntfy /var/lib/ntfy
-unit ntfy ntfy /var/lib/ntfy "/usr/local/bin/ntfy serve --listen-http :8095 --base-url http://ntfy.$DOMAIN --upstream-base-url https://ntfy.sh --cache-file /var/lib/ntfy/cache.db --attachment-cache-dir /var/lib/ntfy/attachments"`,
-		Remove: `dropunit ntfy; rm -f /usr/local/bin/ntfy`,
-		Purge:  `rm -rf /var/lib/ntfy`,
-	},
-	{
-		ID: "radicale", Name: "Radicale", Category: "Agenda", Icon: "calendar", Port: 5232, Host: "agenda", RAM: 25, Service: "radicale",
-		Desc: "Calendário e contatos (CalDAV/CardDAV). O iPhone conecta nativamente, sem app.",
-		Tips: "iPhone: Ajustes → Calendário → Contas → Adicionar Conta → Outra → Conta CalDAV. Servidor agenda.{domain}, com usuário e senha do botão Acesso.",
-		Install: `
-apk add --no-progress radicale
-mkuser radicale /var/lib/radicale
-mkdir -p /etc/radicale /var/lib/radicale/collections
-[ -f /etc/radicale/config ] && [ ! -f /etc/radicale/config.orig ] && cp /etc/radicale/config /etc/radicale/config.orig
-cat > /etc/radicale/config <<EOF
-[server]
-hosts = 0.0.0.0:5232
-[auth]
-type = htpasswd
-htpasswd_filename = /etc/radicale/users
-htpasswd_encryption = plain
-[storage]
-filesystem_folder = /var/lib/radicale/collections
-EOF
-if [ ! -f /etc/radicale/users ]; then
-  PASS=$(randpass)
-  printf 'casa:%s\n' "$PASS" > /etc/radicale/users
-  printf 'Servidor: agenda.$DOMAIN (ou %s:5232)\nUsuário: casa\nSenha: %s\n\nNo iPhone, em Avançado, desligue "Usar SSL".\n' "$(ip -4 -o addr show "$IFACE" | awk '{print $4}' | cut -d/ -f1)" "$PASS" > "$APPS/radicale.info"
-fi
-chown -R radicale /etc/radicale/users /var/lib/radicale; chmod 600 /etc/radicale/users
-unit radicale radicale /var/lib/radicale "/usr/bin/radicale --config /etc/radicale/config"`,
-		Remove: `dropunit radicale; apk del --no-progress radicale || true`,
-		Purge:  `rm -rf /var/lib/radicale /etc/radicale/users "$APPS/radicale.info"`,
-	},
-	{
-		ID: "navidrome", Name: "Navidrome", Category: "Mídia", Icon: "music", Port: 4533, Host: "musica", RAM: 40, Service: "navidrome",
-		Desc: "Seu próprio Spotify com as suas músicas. Funciona com apps de iPhone como Amperfy.",
-		Tips: "Envie as músicas para a pasta Musicas pelo File Browser. No primeiro acesso, crie o usuário administrador.",
-		Install: `
-URL=$(gh_asset navidrome/navidrome 'linux_armv7\.tar\.gz$')
-[ -n "$URL" ] || { echo "Não encontrei a versão ARMv7 do Navidrome"; exit 1; }
-fetch_bin "$URL" navidrome /usr/local/bin/navidrome
-mkuser navidrome /var/lib/navidrome
-mkdir -p /srv/arquivos/Musicas
-unit navidrome navidrome /var/lib/navidrome "/usr/local/bin/navidrome --address 0.0.0.0 --port 4533 --datafolder /var/lib/navidrome --musicfolder /srv/arquivos/Musicas"`,
-		Remove: `dropunit navidrome; rm -f /usr/local/bin/navidrome`,
-		Purge:  `rm -rf /var/lib/navidrome; echo "As músicas em /srv/arquivos/Musicas foram mantidas."`,
-	},
-	{
-		ID: "forgejo", Name: "Forgejo", Category: "Desenvolvimento", Icon: "code", Port: 3010, Host: "git", RAM: 110, Service: "forgejo",
-		Desc: "GitHub caseiro: repositórios git com interface web, issues e pull requests.",
-		Tips: "No primeiro acesso aparece o assistente: escolha SQLite como banco e use http://git.{domain}/ como URL base.",
-		Install: `
-apk add --no-progress forgejo
-mkuser forgejo /var/lib/forgejo
-mkdir -p /etc/forgejo; chown -R forgejo /etc/forgejo /var/lib/forgejo
-UNIT_ENV="HOME=/var/lib/forgejo USER=forgejo" unit forgejo forgejo /var/lib/forgejo "/usr/bin/forgejo web --port 3010 --config /etc/forgejo/app.ini --work-path /var/lib/forgejo"`,
-		Remove: `dropunit forgejo; apk del --no-progress forgejo || true`,
-		Purge:  `rm -rf /var/lib/forgejo /etc/forgejo`,
-	},
-}
-
-func catalogByID(id string) App {
-	for _, a := range catalog {
-		if a.ID == id {
-			return a
-		}
-	}
-	return App{}
-}
-
 // ---------------------------------------------------------------- estado
 
 var mockInstalled = map[string]bool{"filebrowser": true}
@@ -226,7 +81,7 @@ func appInstalled(id string) bool {
 
 func installedApps() []App {
 	var out []App
-	for _, a := range catalog {
+	for _, a := range catalogApps() {
 		if appInstalled(a.ID) {
 			out = append(out, a)
 		}
@@ -259,7 +114,8 @@ type AppView struct {
 
 func handleApps(w http.ResponseWriter, r *http.Request) {
 	var out []AppView
-	for _, a := range catalog {
+	for _, a := range catalogApps() {
+		a.Install, a.Remove, a.Purge = nil, nil, nil // scripts ficam só no servidor
 		a.Tips = strings.ReplaceAll(withDomain(a.Tips), "{topic}", cfg.NtfyTopic)
 		v := AppView{App: a, Installed: appInstalled(a.ID), URL: appURL(a.Host)}
 		if v.Installed {
@@ -274,7 +130,7 @@ func handleApps(w http.ResponseWriter, r *http.Request) {
 		out = append(out, v)
 	}
 	used, total := readMem()
-	writeJSON(w, map[string]any{"apps": out, "mem": map[string]int64{"used": used, "total": total}})
+	writeJSON(w, map[string]any{"apps": out, "mem": map[string]int64{"used": used, "total": total}, "catalog": catalogStatus()})
 }
 
 func handleAppInfo(w http.ResponseWriter, r *http.Request) {
@@ -297,9 +153,82 @@ func handleAppInfo(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- instalar / desinstalar
 
-func runScript(j *Job, a App, body string) error {
-	env := []string{"STATE_DIR=" + cfg.StateDir, "PORT=" + strconv.Itoa(a.Port), "DOMAIN=" + domain(), "IFACE=" + cfg.Interface}
-	return runStream(j, env, "sh", "-c", prelude+"\n"+body)
+func runScript(j *Job, a App, lines []string) error {
+	env := []string{"STATE_DIR=" + cfg.StateDir, "PORT=" + strconv.Itoa(a.Port), "DOMAIN=" + domain(), "IFACE=" + cfg.Interface, "ARCH=" + devArch()}
+	return runStream(j, env, "sh", "-c", prelude+"\n"+strings.Join(lines, "\n"))
+}
+
+// portConflict diz por que a porta do app não está livre ("" = livre).
+func portConflict(a App) string {
+	for _, o := range catalogApps() {
+		if o.ID != a.ID && o.Port == a.Port && appInstalled(o.ID) {
+			return fmt.Sprintf("A porta %d já é usada pelo app %s. Desinstale-o antes de instalar o %s.", a.Port, o.Name, a.Name)
+		}
+	}
+	if appInstalled(a.ID) {
+		return "" // reinstalação: a porta é dele mesmo
+	}
+	busy := fmt.Sprintf("A porta %d já está em uso por outro programa no servidor; o %s não conseguiria abrir.", a.Port, a.Name)
+	// alguém atende na porta, ou ela não pode ser aberta (Listen sozinho falha em IPv6 x IPv4)
+	if c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", a.Port), time.Second); err == nil {
+		c.Close()
+		return busy
+	}
+	ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", a.Port))
+	if err != nil {
+		return busy
+	}
+	ln.Close()
+	return ""
+}
+
+// installApp roda o script, marca como instalado, libera o firewall e cria o endereço no Caddy.
+func installApp(j *Job, a App) error {
+	j.log("== Instalando %s ==", a.Name)
+	if err := runScript(j, a, a.Install); err != nil {
+		return fmt.Errorf("a instalação falhou (%v). Veja as linhas acima", err)
+	}
+	os.WriteFile(markerPath(a.ID), []byte(time.Now().Format(time.RFC3339)), 0600)
+	if len(a.Extra) > 0 {
+		writeExtraFirewall(a)
+	}
+	j.log("Adicionando %s ao Caddy…", appURL(a.Host))
+	c, _ := readCaddy()
+	if ok, out := applyCaddy(caddyAddSite(c, appURL(a.Host), a.Port)); !ok {
+		j.log("Aviso: não consegui atualizar o Caddy: %s", out)
+	} else {
+		j.log("%s", strings.TrimSpace(out))
+	}
+	dnsAt = time.Time{}
+	j.log("Pronto! Abra em %s (ou pelo IP na porta %d).", appURL(a.Host), a.Port)
+	return nil
+}
+
+// uninstallApp desfaz a instalação; com purge, apaga também os dados.
+func uninstallApp(j *Job, a App, purge bool) {
+	j.log("== Removendo %s ==", a.Name)
+	script := a.Remove
+	if purge {
+		script = append(slices.Clone(script), a.Purge...)
+	}
+	if err := runScript(j, a, script); err != nil {
+		j.log("Aviso: %v", err)
+	}
+	os.Remove(markerPath(a.ID))
+	os.Remove(fmt.Sprintf("/etc/nftables.d/70_app_%s.nft", a.ID))
+	c, _ := readCaddy()
+	if next, changed := caddyRemoveHost(c, appURL(a.Host)); changed {
+		if ok, out := applyCaddy(next); !ok {
+			j.log("Aviso: não consegui atualizar o Caddy: %s", out)
+		} else {
+			j.log("Endereço %s removido do Caddy", appURL(a.Host))
+		}
+	}
+	if purge {
+		j.log("Dados apagados.")
+	} else {
+		j.log("Os dados foram mantidos: reinstalar recupera tudo.")
+	}
 }
 
 func handleAppInstall(w http.ResponseWriter, r *http.Request) {
@@ -308,9 +237,17 @@ func handleAppInstall(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "app desconhecido")
 		return
 	}
+	if a.Unsupported != "" {
+		writeErr(w, 400, a.Unsupported)
+		return
+	}
+	if msg := portConflict(a); msg != "" {
+		writeErr(w, 409, msg)
+		return
+	}
 	j, err := startJob("Instalar "+a.Name, func(j *Job) error {
 		if mock {
-			for _, l := range []string{"Baixando " + a.Name + " para ARMv7…", "Criando usuário e pastas…", "Serviço " + a.Service + " iniciado", "Endereço " + appURL(a.Host) + " adicionado ao Caddy", fmt.Sprintf("Firewall liberado na porta %d", a.Port)} {
+			for _, l := range []string{"Baixando " + a.Name + " para " + devArch() + "…", "Criando usuário e pastas…", "Serviço " + a.Service + " iniciado", "Endereço " + appURL(a.Host) + " adicionado ao Caddy", fmt.Sprintf("Firewall liberado na porta %d", a.Port)} {
 				time.Sleep(600 * time.Millisecond)
 				j.log("%s", l)
 			}
@@ -319,23 +256,9 @@ func handleAppInstall(w http.ResponseWriter, r *http.Request) {
 			applyCaddy(caddyAddSite(c, appURL(a.Host), a.Port))
 			return nil
 		}
-		j.log("== Instalando %s ==", a.Name)
-		if err := runScript(j, a, a.Install); err != nil {
-			return fmt.Errorf("a instalação falhou (%v). Veja as linhas acima", err)
+		if err := installApp(j, a); err != nil {
+			return err
 		}
-		os.WriteFile(markerPath(a.ID), []byte(time.Now().Format(time.RFC3339)), 0600)
-		if len(a.Extra) > 0 {
-			writeExtraFirewall(a)
-		}
-		j.log("Adicionando %s ao Caddy…", appURL(a.Host))
-		c, _ := readCaddy()
-		if ok, out := applyCaddy(caddyAddSite(c, appURL(a.Host), a.Port)); !ok {
-			j.log("Aviso: não consegui atualizar o Caddy: %s", out)
-		} else {
-			j.log("%s", strings.TrimSpace(out))
-		}
-		dnsAt = time.Time{}
-		j.log("Pronto! Abra em %s (ou pelo IP na porta %d).", appURL(a.Host), a.Port)
 		go notify(a.Name+" instalado", "Disponível em "+appURL(a.Host), "package")
 		return nil
 	})
@@ -367,29 +290,7 @@ func handleAppUninstall(w http.ResponseWriter, r *http.Request) {
 			}
 			return nil
 		}
-		j.log("== Removendo %s ==", a.Name)
-		script := a.Remove
-		if body.Purge {
-			script += "\n" + a.Purge
-		}
-		if err := runScript(j, a, script); err != nil {
-			j.log("Aviso: %v", err)
-		}
-		os.Remove(markerPath(a.ID))
-		os.Remove(fmt.Sprintf("/etc/nftables.d/70_app_%s.nft", a.ID))
-		c, _ := readCaddy()
-		if next, changed := caddyRemoveHost(c, appURL(a.Host)); changed {
-			if ok, out := applyCaddy(next); !ok {
-				j.log("Aviso: não consegui atualizar o Caddy: %s", out)
-			} else {
-				j.log("Endereço %s removido do Caddy", appURL(a.Host))
-			}
-		}
-		if body.Purge {
-			j.log("Dados apagados.")
-		} else {
-			j.log("Os dados foram mantidos: reinstalar recupera tudo.")
-		}
+		uninstallApp(j, a, body.Purge)
 		return nil
 	})
 	if err != nil {

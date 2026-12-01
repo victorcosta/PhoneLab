@@ -30,12 +30,16 @@ type Job struct {
 	OK      bool      `json:"ok"`
 	Started time.Time `json:"started"`
 	mu      sync.Mutex
+	echo    bool
 }
 
 func (j *Job) log(format string, a ...any) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.Lines = append(j.Lines, fmt.Sprintf(format, a...))
+	if j.echo { // app-test no terminal
+		fmt.Println("    " + j.Lines[len(j.Lines)-1])
+	}
 	if len(j.Lines) > 2000 {
 		j.Lines = j.Lines[len(j.Lines)-2000:]
 	}
@@ -410,6 +414,7 @@ func registerExtra(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/alerts/test", requireAuth(handleTestAlert))
 
 	mux.HandleFunc("GET /api/apps", requireAuth(handleApps))
+	mux.HandleFunc("POST /api/apps/catalog", requireAuth(handleCatalogRefresh))
 	mux.HandleFunc("POST /api/apps/{id}/install", requireAuth(handleAppInstall))
 	mux.HandleFunc("POST /api/apps/{id}/uninstall", requireAuth(handleAppUninstall))
 	mux.HandleFunc("GET /api/apps/{id}/info", requireAuth(handleAppInfo))

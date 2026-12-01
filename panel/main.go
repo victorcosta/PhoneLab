@@ -1107,6 +1107,14 @@ func handleSummary(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------- main
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "catalog":
+			os.Exit(catalogCmd(os.Args[2:]))
+		case "app-test":
+			os.Exit(appTestCmd(os.Args[2:]))
+		}
+	}
 	flag.StringVar(&cfgPath, "config", "/etc/phonelab/config.json", "arquivo de configuração")
 	flag.BoolVar(&mock, "mock", false, "dados simulados (para testes fora do aparelho)")
 	showVersion := flag.Bool("version", false, "mostra a versão e sai")
@@ -1120,6 +1128,10 @@ func main() {
 		cfg.StateDir = filepath.Join(os.TempDir(), "phonelab-mock")
 	}
 	os.MkdirAll(filepath.Join(cfg.StateDir, "apps"), 0700)
+	initCatalog()
+	if !mock {
+		go catalogKeeper()
+	}
 	loadDevice()
 	loadSessions()
 	if !loadHistory() && mock {

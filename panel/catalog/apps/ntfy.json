@@ -1,0 +1,31 @@
+{
+  "id": "ntfy",
+  "version": 1,
+  "name": "ntfy",
+  "category": "Sistema",
+  "icon": "bell",
+  "desc": "Servidor de notificações. O PhoneLab usa para mandar alertas pro seu celular.",
+  "tips": "No app ntfy do iPhone: Configurações → servidor padrão http://ntfy.{domain} e assine o tópico {topic}. Teste em Ajustes do painel.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 15,
+  "port": 8095,
+  "host": "ntfy",
+  "service": "ntfy",
+  "install": [
+    "URL=$(gh_asset binwiederhier/ntfy \"linux_${ARCH}\\.tar\\.gz\\$\")",
+    "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do ntfy\"; exit 1; }",
+    "fetch_bin \"$URL\" ntfy /usr/local/bin/ntfy",
+    "mkuser ntfy /var/lib/ntfy",
+    "mkdir -p /var/lib/ntfy/attachments; chown -R ntfy /var/lib/ntfy",
+    "unit ntfy ntfy /var/lib/ntfy \"/usr/local/bin/ntfy serve --listen-http :8095 --base-url http://ntfy.$DOMAIN --upstream-base-url https://ntfy.sh --cache-file /var/lib/ntfy/cache.db --attachment-cache-dir /var/lib/ntfy/attachments\""
+  ],
+  "remove": [
+    "dropunit ntfy; rm -f /usr/local/bin/ntfy"
+  ],
+  "purge": [
+    "rm -rf /var/lib/ntfy"
+  ]
+}

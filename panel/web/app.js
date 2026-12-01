@@ -1003,12 +1003,18 @@ pages.apps = async function () {
             ${a.has_info ? `<button class="btn" data-a="info">${icon("key")}Acesso</button>` : ""}
             <button class="btn" data-a="logs">${icon("file")}Logs</button>
             <button class="btn danger" data-a="uninstall">${icon("trash")}Desinstalar</button>`
+          : a.unsupported ? `<button class="btn" disabled>${icon("download")}Instalar</button><span class="muted-sm" style="align-self:center">${esc(a.unsupported)}</span>`
           : `<button class="btn primary" data-a="install">${icon("download")}Instalar</button><span class="muted-sm" style="align-self:center">abre em ${esc(a.host)}.${esc(DOMAIN)}</span>`}
         </div>
       </div>`;
     };
+    const cat = data.catalog || {};
+    const catWhen = cat.checked ? new Date(cat.checked).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
     view.innerHTML = `
-      <div class="page-head"><div><h1>Apps</h1><p>Instale e remova apps no servidor com um clique</p></div></div>
+      <div class="page-head"><div><h1>Apps</h1><p>Instale e remova apps no servidor com um clique</p></div>
+        <button class="btn" data-a="catalog">${icon("refresh")}Atualizar catálogo</button></div>
+      <p class="muted-sm" style="margin:-6px 0 14px">${cat.total || 0} apps no catálogo · ${catWhen ? `atualizado do GitHub em ${catWhen}` : "usando o catálogo que veio com o painel"}</p>
+      ${cat.error ? `<div class="notice" style="margin-bottom:16px">${icon("alert")}<div>${esc(cat.error)}</div></div>` : ""}
       <div class="card" style="margin-bottom:16px">
         <div class="row" style="flex-wrap:wrap">
           <div><b style="font-weight:600">Memória</b><div class="muted-sm">${fmtBytes(mem.used)} de ${fmtBytes(mem.total)} em uso · apps instalados usam ~${nf1.format(usedByApps)} MB</div></div>
@@ -1023,6 +1029,13 @@ pages.apps = async function () {
   let data = await load();
   view.onclick = async e => {
     const btn = e.target.closest("button[data-a]"); if (!btn) return;
+    if (btn.dataset.a === "catalog") {
+      btn.disabled = true;
+      try { await api("/api/apps/catalog", { body: {} }); toast("Catálogo atualizado"); }
+      catch (err) { toast(err.message, true); }
+      data = await load();
+      return;
+    }
     const id = btn.closest("[data-id]").dataset.id, a = (data.apps || []).find(x => x.id === id), act = btn.dataset.a;
     if (act === "info") {
       try { const r = await api(`/api/apps/${id}/info`); modal("Acesso · " + a.name, `<pre class="secret">${esc(r.info)}</pre><p class="muted-sm">Guarde essas informações num lugar seguro. Elas também ficam no servidor, só para o administrador.</p>`); }

@@ -1,0 +1,30 @@
+{
+  "id": "memos",
+  "version": 1,
+  "name": "Memos",
+  "category": "Notas",
+  "icon": "note",
+  "desc": "Notas rápidas estilo diário, com Markdown, tags e busca. Ótimo no celular.",
+  "tips": "No primeiro acesso, crie sua conta: o primeiro usuário vira administrador. No iPhone, adicione à Tela de Início pelo Safari.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 30,
+  "port": 5230,
+  "host": "notas",
+  "service": "memos",
+  "install": [
+    "URL=$(gh_asset usememos/memos \"linux_${ARCH}\\.tar\\.gz\\$\")",
+    "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do Memos\"; exit 1; }",
+    "fetch_bin \"$URL\" memos /usr/local/bin/memos",
+    "mkuser memos /var/lib/memos",
+    "UNIT_ENV=\"MEMOS_MODE=prod MEMOS_PORT=5230 MEMOS_DATA=/var/lib/memos\" unit memos memos /var/lib/memos /usr/local/bin/memos"
+  ],
+  "remove": [
+    "dropunit memos; rm -f /usr/local/bin/memos"
+  ],
+  "purge": [
+    "rm -rf /var/lib/memos"
+  ]
+}

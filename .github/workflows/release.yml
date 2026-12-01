@@ -28,3 +28,5 @@ jobs:
             dist/phonelab-linux-armv7.tar.gz
             dist/phonelab-linux-arm64.tar.gz
             dist/SHA256SUMS
+            panel/catalog/index.json
+            panel/catalog/index.json.sha256

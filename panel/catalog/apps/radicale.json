@@ -1,0 +1,46 @@
+{
+  "id": "radicale",
+  "version": 1,
+  "name": "Radicale",
+  "category": "Agenda",
+  "icon": "calendar",
+  "desc": "Calendário e contatos (CalDAV/CardDAV). O iPhone conecta nativamente, sem app.",
+  "tips": "iPhone: Ajustes → Calendário → Contas → Adicionar Conta → Outra → Conta CalDAV. Servidor agenda.{domain}, com usuário e senha do botão Acesso.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 25,
+  "port": 5232,
+  "host": "agenda",
+  "service": "radicale",
+  "install": [
+    "apk add --no-progress radicale",
+    "mkuser radicale /var/lib/radicale",
+    "mkdir -p /etc/radicale /var/lib/radicale/collections",
+    "[ -f /etc/radicale/config ] && [ ! -f /etc/radicale/config.orig ] && cp /etc/radicale/config /etc/radicale/config.orig",
+    "cat > /etc/radicale/config <<EOF",
+    "[server]",
+    "hosts = 0.0.0.0:5232",
+    "[auth]",
+    "type = htpasswd",
+    "htpasswd_filename = /etc/radicale/users",
+    "htpasswd_encryption = plain",
+    "[storage]",
+    "filesystem_folder = /var/lib/radicale/collections",
+    "EOF",
+    "if [ ! -f /etc/radicale/users ]; then",
+    "  PASS=$(randpass)",
+    "  printf 'casa:%s\\n' \"$PASS\" > /etc/radicale/users",
+    "  printf 'Servidor: agenda.$DOMAIN (ou %s:5232)\\nUsuário: casa\\nSenha: %s\\n\\nNo iPhone, em Avançado, desligue \"Usar SSL\".\\n' \"$(ip -4 -o addr show \"$IFACE\" | awk '{print $4}' | cut -d/ -f1)\" \"$PASS\" > \"$APPS/radicale.info\"",
+    "fi",
+    "chown -R radicale /etc/radicale/users /var/lib/radicale; chmod 600 /etc/radicale/users",
+    "unit radicale radicale /var/lib/radicale \"/usr/bin/radicale --config /etc/radicale/config\""
+  ],
+  "remove": [
+    "dropunit radicale; apk del --no-progress radicale || true"
+  ],
+  "purge": [
+    "rm -rf /var/lib/radicale /etc/radicale/users \"$APPS/radicale.info\""
+  ]
+}

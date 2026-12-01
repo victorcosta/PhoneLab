@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/victorcosta/PhoneLab/panel/catalog/schema.json",
+  "title": "App do catálogo do PhoneLab",
+  "description": "Um arquivo por app em panel/catalog/apps/<id>.json. A validação oficial é 'make check' (phonelab catalog check), que também confere ids, hosts e portas repetidos.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "name", "category", "icon", "desc", "arch", "ram_mb", "port", "host", "service", "install", "remove"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$", "description": "Identificador único; o arquivo se chama <id>.json" },
+    "version": { "type": "integer", "minimum": 1, "description": "Versão do item no catálogo. Suba a cada mudança: o painel usa a mais nova" },
+    "name": { "type": "string", "minLength": 1, "description": "Nome mostrado na loja" },
+    "category": { "type": "string", "minLength": 1, "description": "Ex.: Arquivos, Notas, Mídia, Agenda, Sistema, Desenvolvimento" },
+    "icon": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$", "description": "Nome de um ícone de ICONS em panel/web/app.js" },
+    "desc": { "type": "string", "minLength": 1, "description": "Uma ou duas frases, em português, sem jargão" },
+    "tips": { "type": "string", "description": "Dicas mostradas depois de instalar. Pode usar {domain} e {topic}" },
+    "arch": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "enum": ["armv7", "arm64", "amd64"] },
+      "description": "Arquiteturas em que o app foi testado"
+    },
+    "ram_mb": { "type": "integer", "minimum": 1, "description": "Memória estimada em MB, mostrada antes de instalar" },
+    "port": {
+      "type": "integer", "minimum": 1024, "maximum": 65535,
+      "not": { "enum": [3000, 8080, 8090, 19999] },
+      "description": "Porta local do app. Não pode repetir entre apps nem usar as do PhoneLab"
+    },
+    "host": {
+      "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+      "not": { "enum": ["adguard", "board", "www"] },
+      "description": "Subdomínio: o app abre em http://<host>.<domínio>"
+    },
+    "service": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$", "description": "Nome do serviço systemd criado pelo install" },
+    "extra_ports": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[0-9]{1,5}/(tcp|udp)$" },
+      "description": "Portas extras abertas no firewall, ex.: 22000/tcp"
+    },
+    "min_phonelab": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "Versão mínima do PhoneLab (ex.: v0.2.0), se o app usar algo novo do painel" },
+    "install": { "$ref": "#/$defs/script", "description": "Instala e inicia o app (roda como root)" },
+    "remove": { "$ref": "#/$defs/script", "description": "Para o serviço e remove o programa; mantém os dados" },
+    "purge": { "$ref": "#/$defs/script", "description": "Apaga os dados (só quando a pessoa marca essa opção)" }
+  },
+  "$defs": {
+    "script": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Linhas de um script sh (busybox ash)" }
+  }
+}

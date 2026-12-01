@@ -1,0 +1,38 @@
+{
+  "id": "syncthing",
+  "version": 1,
+  "name": "Syncthing",
+  "category": "Arquivos",
+  "icon": "refresh",
+  "desc": "Sincroniza pastas entre o servidor e seus computadores, sem nuvem.",
+  "tips": "Instale o Syncthing no computador e adicione o servidor como dispositivo. A pasta padrão fica em /var/lib/syncthing/Sync.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 40,
+  "port": 8384,
+  "host": "sync",
+  "service": "syncthing",
+  "extra_ports": [
+    "22000/tcp",
+    "22000/udp",
+    "21027/udp"
+  ],
+  "install": [
+    "apk add --no-progress syncthing",
+    "mkuser syncthing /var/lib/syncthing",
+    "if [ ! -f /var/lib/syncthing/config.xml ]; then",
+    "  PASS=$(randpass)",
+    "  su -s /bin/sh syncthing -c \"syncthing generate --home=/var/lib/syncthing --gui-user=admin --gui-password=$PASS\" || true",
+    "  printf 'Usuário: admin\\nSenha: %s\\n' \"$PASS\" > \"$APPS/syncthing.info\"",
+    "fi",
+    "unit syncthing syncthing /var/lib/syncthing \"/usr/bin/syncthing serve --no-browser --gui-address=0.0.0.0:8384 --home=/var/lib/syncthing\""
+  ],
+  "remove": [
+    "dropunit syncthing; apk del --no-progress syncthing || true"
+  ],
+  "purge": [
+    "rm -rf /var/lib/syncthing \"$APPS/syncthing.info\""
+  ]
+}

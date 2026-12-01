@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.0
+
+- Loja: catálogo de apps em arquivos JSON (`panel/catalog/apps/`), validado no CI. O painel leva o catálogo embutido (funciona offline) e baixa o publicado na `main` uma vez por dia ou no botão **Atualizar catálogo**, conferindo o hash.
+- Loja: apps que não rodam no aparelho (arquitetura ou versão do PhoneLab) aparecem desabilitados, com o motivo.
+- Loja: a instalação é bloqueada, com mensagem clara, quando a porta do app já está em uso.
+- Loja: os apps baixam o binário da arquitetura do aparelho (`$ARCH`), não mais sempre ARMv7.
+- Novo comando `sudo phonelab app-test arquivo.json` para testar um app no aparelho, com relatório por etapa.
+- Guia "Adicionar um app" reescrito para o novo formato.
+- Instalador: mensagem final diz que está tudo pronto quando o roteador já usa o aparelho como DNS; avisos de redirecionamento do `apk` escondidos.
+- Painel: serviços legados da migração (`carga`, `painel`) saem da config; a página Serviços esconde os não instalados, com opção de mostrar todos.
+
 ## v0.1.3
 
 - Ajustes: caixas organizadas em colunas, sem espaço sobrando entre elas.

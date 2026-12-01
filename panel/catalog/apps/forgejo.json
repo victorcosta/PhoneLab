@@ -1,0 +1,29 @@
+{
+  "id": "forgejo",
+  "version": 1,
+  "name": "Forgejo",
+  "category": "Desenvolvimento",
+  "icon": "code",
+  "desc": "GitHub caseiro: repositórios git com interface web, issues e pull requests.",
+  "tips": "No primeiro acesso aparece o assistente: escolha SQLite como banco e use http://git.{domain}/ como URL base.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 110,
+  "port": 3010,
+  "host": "git",
+  "service": "forgejo",
+  "install": [
+    "apk add --no-progress forgejo",
+    "mkuser forgejo /var/lib/forgejo",
+    "mkdir -p /etc/forgejo; chown -R forgejo /etc/forgejo /var/lib/forgejo",
+    "UNIT_ENV=\"HOME=/var/lib/forgejo USER=forgejo\" unit forgejo forgejo /var/lib/forgejo \"/usr/bin/forgejo web --port 3010 --config /etc/forgejo/app.ini --work-path /var/lib/forgejo\""
+  ],
+  "remove": [
+    "dropunit forgejo; apk del --no-progress forgejo || true"
+  ],
+  "purge": [
+    "rm -rf /var/lib/forgejo /etc/forgejo"
+  ]
+}

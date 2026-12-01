@@ -1,0 +1,245 @@
+{
+  "apps": [
+    {
+      "id": "filebrowser",
+      "version": 1,
+      "name": "File Browser",
+      "category": "Arquivos",
+      "icon": "folder",
+      "desc": "Gerencie os arquivos do servidor pelo navegador: enviar, baixar, renomear e compartilhar.",
+      "tips": "Os arquivos ficam em /srv/arquivos. A pasta Musicas é usada pelo Navidrome.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 15,
+      "port": 8085,
+      "host": "arquivos",
+      "service": "filebrowser",
+      "install": [
+        "mkdir -p /srv/arquivos /var/lib/filebrowser",
+        "fetch_bin https://github.com/filebrowser/filebrowser/releases/latest/download/linux-$ARCH-filebrowser.tar.gz filebrowser /usr/local/bin/filebrowser",
+        "DB=/var/lib/filebrowser/filebrowser.db",
+        "if [ ! -f \"$DB\" ]; then",
+        "  PASS=$(randpass)",
+        "  /usr/local/bin/filebrowser -d \"$DB\" config init --address 0.0.0.0 --port 8085 --root /srv/arquivos \u003e/dev/null",
+        "  /usr/local/bin/filebrowser -d \"$DB\" users add admin \"$PASS\" --perm.admin \u003e/dev/null",
+        "  printf 'Usuário: admin\\nSenha: %s\\n\\nTroque a senha em Configurações → Perfil.\\n' \"$PASS\" \u003e \"$APPS/filebrowser.info\"",
+        "  echo \"Usuário admin criado (a senha aparece no botão Acesso)\"",
+        "fi",
+        "unit filebrowser root /var/lib/filebrowser \"/usr/local/bin/filebrowser -d $DB\""
+      ],
+      "remove": [
+        "dropunit filebrowser; rm -f /usr/local/bin/filebrowser"
+      ],
+      "purge": [
+        "rm -rf /var/lib/filebrowser \"$APPS/filebrowser.info\"; echo \"Os arquivos em /srv/arquivos foram mantidos.\""
+      ]
+    },
+    {
+      "id": "forgejo",
+      "version": 1,
+      "name": "Forgejo",
+      "category": "Desenvolvimento",
+      "icon": "code",
+      "desc": "GitHub caseiro: repositórios git com interface web, issues e pull requests.",
+      "tips": "No primeiro acesso aparece o assistente: escolha SQLite como banco e use http://git.{domain}/ como URL base.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 110,
+      "port": 3010,
+      "host": "git",
+      "service": "forgejo",
+      "install": [
+        "apk add --no-progress forgejo",
+        "mkuser forgejo /var/lib/forgejo",
+        "mkdir -p /etc/forgejo; chown -R forgejo /etc/forgejo /var/lib/forgejo",
+        "UNIT_ENV=\"HOME=/var/lib/forgejo USER=forgejo\" unit forgejo forgejo /var/lib/forgejo \"/usr/bin/forgejo web --port 3010 --config /etc/forgejo/app.ini --work-path /var/lib/forgejo\""
+      ],
+      "remove": [
+        "dropunit forgejo; apk del --no-progress forgejo || true"
+      ],
+      "purge": [
+        "rm -rf /var/lib/forgejo /etc/forgejo"
+      ]
+    },
+    {
+      "id": "memos",
+      "version": 1,
+      "name": "Memos",
+      "category": "Notas",
+      "icon": "note",
+      "desc": "Notas rápidas estilo diário, com Markdown, tags e busca. Ótimo no celular.",
+      "tips": "No primeiro acesso, crie sua conta: o primeiro usuário vira administrador. No iPhone, adicione à Tela de Início pelo Safari.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 30,
+      "port": 5230,
+      "host": "notas",
+      "service": "memos",
+      "install": [
+        "URL=$(gh_asset usememos/memos \"linux_${ARCH}\\.tar\\.gz\\$\")",
+        "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do Memos\"; exit 1; }",
+        "fetch_bin \"$URL\" memos /usr/local/bin/memos",
+        "mkuser memos /var/lib/memos",
+        "UNIT_ENV=\"MEMOS_MODE=prod MEMOS_PORT=5230 MEMOS_DATA=/var/lib/memos\" unit memos memos /var/lib/memos /usr/local/bin/memos"
+      ],
+      "remove": [
+        "dropunit memos; rm -f /usr/local/bin/memos"
+      ],
+      "purge": [
+        "rm -rf /var/lib/memos"
+      ]
+    },
+    {
+      "id": "navidrome",
+      "version": 1,
+      "name": "Navidrome",
+      "category": "Mídia",
+      "icon": "music",
+      "desc": "Seu próprio Spotify com as suas músicas. Funciona com apps de iPhone como Amperfy.",
+      "tips": "Envie as músicas para a pasta Musicas pelo File Browser. No primeiro acesso, crie o usuário administrador.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 40,
+      "port": 4533,
+      "host": "musica",
+      "service": "navidrome",
+      "install": [
+        "URL=$(gh_asset navidrome/navidrome \"linux_${ARCH}\\.tar\\.gz\\$\")",
+        "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do Navidrome\"; exit 1; }",
+        "fetch_bin \"$URL\" navidrome /usr/local/bin/navidrome",
+        "mkuser navidrome /var/lib/navidrome",
+        "mkdir -p /srv/arquivos/Musicas",
+        "unit navidrome navidrome /var/lib/navidrome \"/usr/local/bin/navidrome --address 0.0.0.0 --port 4533 --datafolder /var/lib/navidrome --musicfolder /srv/arquivos/Musicas\""
+      ],
+      "remove": [
+        "dropunit navidrome; rm -f /usr/local/bin/navidrome"
+      ],
+      "purge": [
+        "rm -rf /var/lib/navidrome; echo \"As músicas em /srv/arquivos/Musicas foram mantidas.\""
+      ]
+    },
+    {
+      "id": "ntfy",
+      "version": 1,
+      "name": "ntfy",
+      "category": "Sistema",
+      "icon": "bell",
+      "desc": "Servidor de notificações. O PhoneLab usa para mandar alertas pro seu celular.",
+      "tips": "No app ntfy do iPhone: Configurações → servidor padrão http://ntfy.{domain} e assine o tópico {topic}. Teste em Ajustes do painel.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 15,
+      "port": 8095,
+      "host": "ntfy",
+      "service": "ntfy",
+      "install": [
+        "URL=$(gh_asset binwiederhier/ntfy \"linux_${ARCH}\\.tar\\.gz\\$\")",
+        "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do ntfy\"; exit 1; }",
+        "fetch_bin \"$URL\" ntfy /usr/local/bin/ntfy",
+        "mkuser ntfy /var/lib/ntfy",
+        "mkdir -p /var/lib/ntfy/attachments; chown -R ntfy /var/lib/ntfy",
+        "unit ntfy ntfy /var/lib/ntfy \"/usr/local/bin/ntfy serve --listen-http :8095 --base-url http://ntfy.$DOMAIN --upstream-base-url https://ntfy.sh --cache-file /var/lib/ntfy/cache.db --attachment-cache-dir /var/lib/ntfy/attachments\""
+      ],
+      "remove": [
+        "dropunit ntfy; rm -f /usr/local/bin/ntfy"
+      ],
+      "purge": [
+        "rm -rf /var/lib/ntfy"
+      ]
+    },
+    {
+      "id": "radicale",
+      "version": 1,
+      "name": "Radicale",
+      "category": "Agenda",
+      "icon": "calendar",
+      "desc": "Calendário e contatos (CalDAV/CardDAV). O iPhone conecta nativamente, sem app.",
+      "tips": "iPhone: Ajustes → Calendário → Contas → Adicionar Conta → Outra → Conta CalDAV. Servidor agenda.{domain}, com usuário e senha do botão Acesso.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 25,
+      "port": 5232,
+      "host": "agenda",
+      "service": "radicale",
+      "install": [
+        "apk add --no-progress radicale",
+        "mkuser radicale /var/lib/radicale",
+        "mkdir -p /etc/radicale /var/lib/radicale/collections",
+        "[ -f /etc/radicale/config ] \u0026\u0026 [ ! -f /etc/radicale/config.orig ] \u0026\u0026 cp /etc/radicale/config /etc/radicale/config.orig",
+        "cat \u003e /etc/radicale/config \u003c\u003cEOF",
+        "[server]",
+        "hosts = 0.0.0.0:5232",
+        "[auth]",
+        "type = htpasswd",
+        "htpasswd_filename = /etc/radicale/users",
+        "htpasswd_encryption = plain",
+        "[storage]",
+        "filesystem_folder = /var/lib/radicale/collections",
+        "EOF",
+        "if [ ! -f /etc/radicale/users ]; then",
+        "  PASS=$(randpass)",
+        "  printf 'casa:%s\\n' \"$PASS\" \u003e /etc/radicale/users",
+        "  printf 'Servidor: agenda.$DOMAIN (ou %s:5232)\\nUsuário: casa\\nSenha: %s\\n\\nNo iPhone, em Avançado, desligue \"Usar SSL\".\\n' \"$(ip -4 -o addr show \"$IFACE\" | awk '{print $4}' | cut -d/ -f1)\" \"$PASS\" \u003e \"$APPS/radicale.info\"",
+        "fi",
+        "chown -R radicale /etc/radicale/users /var/lib/radicale; chmod 600 /etc/radicale/users",
+        "unit radicale radicale /var/lib/radicale \"/usr/bin/radicale --config /etc/radicale/config\""
+      ],
+      "remove": [
+        "dropunit radicale; apk del --no-progress radicale || true"
+      ],
+      "purge": [
+        "rm -rf /var/lib/radicale /etc/radicale/users \"$APPS/radicale.info\""
+      ]
+    },
+    {
+      "id": "syncthing",
+      "version": 1,
+      "name": "Syncthing",
+      "category": "Arquivos",
+      "icon": "refresh",
+      "desc": "Sincroniza pastas entre o servidor e seus computadores, sem nuvem.",
+      "tips": "Instale o Syncthing no computador e adicione o servidor como dispositivo. A pasta padrão fica em /var/lib/syncthing/Sync.",
+      "arch": [
+        "armv7",
+        "arm64"
+      ],
+      "ram_mb": 40,
+      "port": 8384,
+      "host": "sync",
+      "service": "syncthing",
+      "extra_ports": [
+        "22000/tcp",
+        "22000/udp",
+        "21027/udp"
+      ],
+      "install": [
+        "apk add --no-progress syncthing",
+        "mkuser syncthing /var/lib/syncthing",
+        "if [ ! -f /var/lib/syncthing/config.xml ]; then",
+        "  PASS=$(randpass)",
+        "  su -s /bin/sh syncthing -c \"syncthing generate --home=/var/lib/syncthing --gui-user=admin --gui-password=$PASS\" || true",
+        "  printf 'Usuário: admin\\nSenha: %s\\n' \"$PASS\" \u003e \"$APPS/syncthing.info\"",
+        "fi",
+        "unit syncthing syncthing /var/lib/syncthing \"/usr/bin/syncthing serve --no-browser --gui-address=0.0.0.0:8384 --home=/var/lib/syncthing\""
+      ],
+      "remove": [
+        "dropunit syncthing; apk del --no-progress syncthing || true"
+      ],
+      "purge": [
+        "rm -rf /var/lib/syncthing \"$APPS/syncthing.info\""
+      ]
+    }
+  ]
+}

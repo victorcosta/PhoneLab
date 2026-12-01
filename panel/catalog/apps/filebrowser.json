@@ -1,0 +1,36 @@
+{
+  "id": "filebrowser",
+  "version": 1,
+  "name": "File Browser",
+  "category": "Arquivos",
+  "icon": "folder",
+  "desc": "Gerencie os arquivos do servidor pelo navegador: enviar, baixar, renomear e compartilhar.",
+  "tips": "Os arquivos ficam em /srv/arquivos. A pasta Musicas é usada pelo Navidrome.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 15,
+  "port": 8085,
+  "host": "arquivos",
+  "service": "filebrowser",
+  "install": [
+    "mkdir -p /srv/arquivos /var/lib/filebrowser",
+    "fetch_bin https://github.com/filebrowser/filebrowser/releases/latest/download/linux-$ARCH-filebrowser.tar.gz filebrowser /usr/local/bin/filebrowser",
+    "DB=/var/lib/filebrowser/filebrowser.db",
+    "if [ ! -f \"$DB\" ]; then",
+    "  PASS=$(randpass)",
+    "  /usr/local/bin/filebrowser -d \"$DB\" config init --address 0.0.0.0 --port 8085 --root /srv/arquivos >/dev/null",
+    "  /usr/local/bin/filebrowser -d \"$DB\" users add admin \"$PASS\" --perm.admin >/dev/null",
+    "  printf 'Usuário: admin\\nSenha: %s\\n\\nTroque a senha em Configurações → Perfil.\\n' \"$PASS\" > \"$APPS/filebrowser.info\"",
+    "  echo \"Usuário admin criado (a senha aparece no botão Acesso)\"",
+    "fi",
+    "unit filebrowser root /var/lib/filebrowser \"/usr/local/bin/filebrowser -d $DB\""
+  ],
+  "remove": [
+    "dropunit filebrowser; rm -f /usr/local/bin/filebrowser"
+  ],
+  "purge": [
+    "rm -rf /var/lib/filebrowser \"$APPS/filebrowser.info\"; echo \"Os arquivos em /srv/arquivos foram mantidos.\""
+  ]
+}

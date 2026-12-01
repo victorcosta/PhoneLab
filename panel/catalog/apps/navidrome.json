@@ -1,0 +1,31 @@
+{
+  "id": "navidrome",
+  "version": 1,
+  "name": "Navidrome",
+  "category": "Mídia",
+  "icon": "music",
+  "desc": "Seu próprio Spotify com as suas músicas. Funciona com apps de iPhone como Amperfy.",
+  "tips": "Envie as músicas para a pasta Musicas pelo File Browser. No primeiro acesso, crie o usuário administrador.",
+  "arch": [
+    "armv7",
+    "arm64"
+  ],
+  "ram_mb": 40,
+  "port": 4533,
+  "host": "musica",
+  "service": "navidrome",
+  "install": [
+    "URL=$(gh_asset navidrome/navidrome \"linux_${ARCH}\\.tar\\.gz\\$\")",
+    "[ -n \"$URL\" ] || { echo \"Não encontrei a versão $ARCH do Navidrome\"; exit 1; }",
+    "fetch_bin \"$URL\" navidrome /usr/local/bin/navidrome",
+    "mkuser navidrome /var/lib/navidrome",
+    "mkdir -p /srv/arquivos/Musicas",
+    "unit navidrome navidrome /var/lib/navidrome \"/usr/local/bin/navidrome --address 0.0.0.0 --port 4533 --datafolder /var/lib/navidrome --musicfolder /srv/arquivos/Musicas\""
+  ],
+  "remove": [
+    "dropunit navidrome; rm -f /usr/local/bin/navidrome"
+  ],
+  "purge": [
+    "rm -rf /var/lib/navidrome; echo \"As músicas em /srv/arquivos/Musicas foram mantidas.\""
+  ]
+}
