@@ -67,7 +67,7 @@ dropunit() {
 
 // ---------------------------------------------------------------- estado
 
-var mockInstalled = map[string]bool{"filebrowser": true}
+var mockInstalled = map[string]bool{"filebrowser": true, "adguard": true, "netdata": true}
 
 func markerPath(id string) string { return filepath.Join(cfg.StateDir, "apps", id+".installed") }
 
@@ -91,12 +91,6 @@ func installedApps() []App {
 
 func allShortcuts() []Shortcut {
 	out := append([]Shortcut{}, cfg.Shortcuts...)
-	if len(cfg.Shortcuts) == 0 {
-		out = []Shortcut{
-			{Name: "AdGuard Home", URL: appURL("adguard"), Icon: "shield", Desc: "Bloqueio de anúncios e DNS"},
-			{Name: "Netdata", URL: appURL("board"), Icon: "activity", Desc: "Métricas detalhadas"},
-		}
-	}
 	for _, a := range installedApps() {
 		out = append(out, Shortcut{Name: a.Name, URL: appURL(a.Host), Icon: a.Icon, Desc: a.Category})
 	}
@@ -117,6 +111,7 @@ func handleApps(w http.ResponseWriter, r *http.Request) {
 	for _, a := range catalogApps() {
 		a.Install, a.Remove, a.Purge = nil, nil, nil // scripts ficam só no servidor
 		a.Tips = strings.ReplaceAll(withDomain(a.Tips), "{topic}", cfg.NtfyTopic)
+		a.Desc = withDomain(a.Desc)
 		v := AppView{App: a, Installed: appInstalled(a.ID), URL: appURL(a.Host)}
 		if v.Installed {
 			si := serviceInfo(a.Service)
@@ -188,6 +183,11 @@ func installApp(j *Job, a App) error {
 	if err := runScript(j, a, a.Install); err != nil {
 		return fmt.Errorf("a instalação falhou (%v). Veja as linhas acima", err)
 	}
+	if a.ID == "adguard" {
+		if err := setupAdGuard(j); err != nil {
+			return err
+		}
+	}
 	os.WriteFile(markerPath(a.ID), []byte(time.Now().Format(time.RFC3339)), 0600)
 	if len(a.Extra) > 0 {
 		writeExtraFirewall(a)
@@ -224,6 +224,10 @@ func uninstallApp(j *Job, a App, purge bool) {
 			j.log("Endereço %s removido do Caddy", appURL(a.Host))
 		}
 	}
+	if purge && a.ID == "adguard" { // a configuração do AdGuard foi apagada: o usuário gerado não existe mais
+		cfg.AdGuardUser, cfg.AdGuardPass = "", ""
+		saveConfig()
+	}
 	if purge {
 		j.log("Dados apagados.")
 	} else {
@@ -245,7 +249,16 @@ func handleAppInstall(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, msg)
 		return
 	}
-	j, err := startJob("Instalar "+a.Name, func(j *Job) error {
+	j, err := startInstall(a)
+	if err != nil {
+		writeErr(w, 409, err.Error())
+		return
+	}
+	writeJSON(w, map[string]string{"job": j.ID})
+}
+
+func startInstall(a App) (*Job, error) {
+	return startJob("Instalar "+a.Name, func(j *Job) error {
 		if mock {
 			for _, l := range []string{"Baixando " + a.Name + " para " + devArch() + "…", "Criando usuário e pastas…", "Serviço " + a.Service + " iniciado", "Endereço " + appURL(a.Host) + " adicionado ao Caddy", fmt.Sprintf("Firewall liberado na porta %d", a.Port)} {
 				time.Sleep(600 * time.Millisecond)
@@ -262,11 +275,6 @@ func handleAppInstall(w http.ResponseWriter, r *http.Request) {
 		go notify(a.Name+" instalado", "Disponível em "+appURL(a.Host), "package")
 		return nil
 	})
-	if err != nil {
-		writeErr(w, 409, err.Error())
-		return
-	}
-	writeJSON(w, map[string]string{"job": j.ID})
 }
 
 func handleAppUninstall(w http.ResponseWriter, r *http.Request) {

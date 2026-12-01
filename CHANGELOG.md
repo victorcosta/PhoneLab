@@ -1,5 +1,13 @@
 # Changelog
 
+## Próxima versão
+
+- Primeiro acesso no navegador: o instalador não faz mais perguntas. Sem senha, o painel abre um assistente (só da rede da casa) para criar a senha, escolher o nome do servidor, o domínio e o bloqueador de anúncios. Depois de concluído, só reabre com `sudo phonelab reset-password` pelo SSH.
+- AdGuard Home e Netdata viraram apps da Loja. O AdGuard é instalado e configurado sozinho, sem o assistente dele (usuário gerado, interface na 8080, DNS na 53, nomes `DOMÍNIO` e `*.DOMÍNIO` cadastrados).
+- Nova página **Configurar o roteador** (Ajustes), com passo a passo por fabricante e teste ao vivo do DNS.
+- Instalador mínimo: prepara o sistema e instala só o Caddy e o painel. Saem as opções `--domain` e `--no-netdata`.
+- Quem vem da v0.1 não perde nada: AdGuard e Netdata aparecem como apps instalados.
+
 ## v0.2.0
 
 - Loja: catálogo de apps em arquivos JSON (`panel/catalog/apps/`), validado no CI. O painel leva o catálogo embutido (funciona offline) e baixa o publicado na `main` uma vez por dia ou no botão **Atualizar catálogo**, conferindo o hash.

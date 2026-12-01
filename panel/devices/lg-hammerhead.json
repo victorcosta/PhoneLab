@@ -1,7 +1,7 @@
 {
   "id": "lg-hammerhead",
   "name": "Google/LG Nexus 5",
-  "compatible": ["lg,hammerhead"],
+  "compatible": ["lge,hammerhead"],
   "status": "referência",
   "maintainers": ["@victor"],
   "battery_dir": "/sys/class/power_supply/battery",

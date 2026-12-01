@@ -1,36 +1,28 @@
 #!/bin/sh
 # PhoneLab — instalador
-# Transforma um celular com postmarketOS/Nura (Alpine + systemd) num servidor caseiro:
-# DNS com bloqueio de anúncios (AdGuard Home), proxy com nomes (Caddy),
-# métricas (Netdata) e o painel PhoneLab.
+# Prepara um celular com postmarketOS/Nura (Alpine + systemd) para ser um servidor caseiro:
+# DNS do sistema, firewall, botão de power, Caddy (nomes) e o painel PhoneLab.
+# O resto (senha, domínio, bloqueador de anúncios e apps) é feito no painel, no primeiro acesso.
 #
 # Uso (no celular, como root):
 #   wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh | sudo sh
 #   ou, dentro de um pacote baixado dos Releases:  sudo sh install.sh
 #
 # Opções:
-#   --domain NOME      domínio da casa (padrão: phonelab.lan)
 #   --version vX.Y.Z   versão do painel a baixar (padrão: a mais recente)
-#   --no-netdata       não instala o Netdata
-#   --yes              não pergunta nada que tenha padrão
 #
-# O script pode ser rodado de novo com segurança: ele só refaz o que falta.
+# O script pode ser rodado de novo com segurança: ele só refaz o que falta
+# e nunca apaga a configuração nem os apps.
 
 set -e
 
 REPO="${PHONELAB_REPO:-victorcosta/PhoneLab}"
-DOMAIN=""
 VERSION="latest"
-WITH_NETDATA=1
-ASSUME_YES=0
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-	--domain) DOMAIN="$2"; shift ;;
 	--version) VERSION="$2"; shift ;;
-	--no-netdata) WITH_NETDATA=0 ;;
-	--yes|-y) ASSUME_YES=1 ;;
-	-h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+	-h|--help) sed -n '2,16p' "$0"; exit 0 ;;
 	*) echo "Opção desconhecida: $1"; exit 1 ;;
 	esac
 	shift
@@ -41,22 +33,6 @@ c_ok() { printf '\033[32m[ok]\033[0m %s\n' "$*"; }
 c_info() { printf '\033[36m[..]\033[0m %s\n' "$*"; }
 c_warn() { printf '\033[33m[!!]\033[0m %s\n' "$*"; }
 die() { printf '\033[31m[erro]\033[0m %s\n' "$*"; exit 1; }
-
-# lê do terminal mesmo quando o script vem por pipe (wget | sh)
-ask() { # pergunta padrão -> variável REPLY
-	if [ "$ASSUME_YES" = 1 ] && [ -n "$2" ]; then REPLY="$2"; return; fi
-	printf '%s' "$1"; [ -n "$2" ] && printf ' [%s]' "$2"; printf ': '
-	read -r REPLY </dev/tty || REPLY=""
-	[ -z "$REPLY" ] && REPLY="$2"
-}
-ask_secret() {
-	printf '%s: ' "$1"
-	stty -echo </dev/tty 2>/dev/null || true
-	read -r REPLY </dev/tty || REPLY=""
-	stty echo </dev/tty 2>/dev/null || true
-	echo
-}
-json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 # ------------------------------------------------------------------ checagens
 [ "$(id -u)" = 0 ] || die "rode como root: sudo sh install.sh"
@@ -112,7 +88,7 @@ fi
 
 # ------------------------------------------------------------------ 1. DNS do próprio sistema
 # O systemd-resolved ocupa a porta 53 e o NetworkManager reescreve o resolv.conf.
-# O AdGuard precisa da porta 53 e o sistema precisa de um DNS fixo para não depender de si mesmo.
+# O bloqueador (AdGuard, instalado pelo painel) precisa da porta 53 e o sistema precisa de um DNS fixo para não depender de si mesmo.
 c_info "Preparando o DNS do sistema…"
 for u in systemd-resolved.service systemd-resolved-varlink.socket systemd-resolved-monitor.socket; do
 	systemctl mask --now "$u" >/dev/null 2>&1 || true
@@ -146,105 +122,35 @@ apk_q() {
 	return $st
 }
 apk_q update -q
-PKGS="caddy caddy-systemd adguardhome ca-certificates"
-[ "$WITH_NETDATA" = 1 ] && PKGS="$PKGS netdata"
+PKGS="caddy caddy-systemd ca-certificates"
 # shellcheck disable=SC2086
 apk_q add -q --no-progress $PKGS
 c_ok "pacotes instalados: $PKGS"
 
-unit() { # nome descrição comando
-	cat > "/etc/systemd/system/$1.service" <<EOF
-[Unit]
-Description=$2
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-ExecStart=$3
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-EOF
-}
-
-# ------------------------------------------------------------------ 3. AdGuard Home
-mkdir -p /etc/adguardhome /var/lib/adguardhome
-unit adguardhome "AdGuard Home" "/usr/bin/adguardhome -c /etc/adguardhome/AdGuardHome.yaml -w /var/lib/adguardhome --no-check-update"
-if [ "$WITH_NETDATA" = 1 ]; then
-	unit netdata "Netdata" "/usr/sbin/netdata -D"
-fi
-systemctl daemon-reload
-systemctl enable --now adguardhome >/dev/null 2>&1
-[ "$WITH_NETDATA" = 1 ] && systemctl enable --now netdata >/dev/null 2>&1
-c_ok "AdGuard Home rodando"
-
-# ------------------------------------------------------------------ 4. firewall
+# ------------------------------------------------------------------ 3. firewall
+# só o Caddy e o painel; cada app abre as próprias portas quando é instalado
 if [ -d /etc/nftables.d ]; then
 	cat > /etc/nftables.d/62_phonelab.nft <<'EOF'
 table inet filter {
 	chain input {
-		iifname "wlan*" udp dport 53 accept comment "PhoneLab: DNS"
-		iifname "wlan*" tcp dport { 53, 80, 3000, 8080, 8090, 19999 } accept comment "PhoneLab: DNS, Caddy, AdGuard, painel, Netdata"
+		iifname "wlan*" tcp dport { 80, 8090 } accept comment "PhoneLab: Caddy e painel"
 	}
 }
 EOF
 	systemctl restart nftables >/dev/null 2>&1 || c_warn "não consegui recarregar o firewall (nftables)"
-	c_ok "firewall liberado para DNS, Caddy, AdGuard, painel e Netdata"
+	c_ok "firewall liberado para o Caddy e o painel"
 fi
 
-# ------------------------------------------------------------------ 5. assistente do AdGuard
-if [ ! -s /etc/adguardhome/AdGuardHome.yaml ]; then
-	echo
-	echo "  ── Configure o AdGuard Home ───────────────────────────────"
-	echo "  No navegador do computador ou celular, abra:"
-	echo
-	echo "      http://$IP:3000"
-	echo
-	echo "  No assistente:"
-	echo "   • Interface web: 'Todas as interfaces', porta  8080   ← importante"
-	echo "   • Servidor DNS:  'Todas as interfaces', porta  53"
-	echo "   • Crie um usuário e uma senha (o PhoneLab vai pedir em seguida)"
-	echo "  ───────────────────────────────────────────────────────────"
-	while [ ! -s /etc/adguardhome/AdGuardHome.yaml ]; do
-		ask "Pressione Enter quando terminar o assistente" ""
-		[ -s /etc/adguardhome/AdGuardHome.yaml ] || c_warn "ainda não encontrei a configuração do AdGuard. Terminou o assistente?"
-	done
-fi
-# se a interface web ficou na porta 80, move para 8080 (a 80 é do Caddy)
-if grep -qE '^  address: .*:80$' /etc/adguardhome/AdGuardHome.yaml; then
-	systemctl stop adguardhome
-	sed -i 's/^\(  address: .*\):80$/\1:8080/' /etc/adguardhome/AdGuardHome.yaml
-	systemctl start adguardhome
-	c_ok "interface do AdGuard movida para a porta 8080"
-fi
-
-# ------------------------------------------------------------------ 6. configuração do painel
+# ------------------------------------------------------------------ 4. configuração do painel
 mkdir -p "$CONF_DIR" "$STATE/apps"
 chmod 700 "$STATE"
 if [ ! -f "$CONF" ]; then
-	echo
-	[ -n "$DOMAIN" ] || { ask "Domínio da casa (os endereços serão nome.DOMÍNIO)" "phonelab.lan"; DOMAIN="$REPLY"; }
-	echo "Senha para entrar no painel PhoneLab:"
-	while :; do
-		ask_secret "  Senha"; P1="$REPLY"
-		ask_secret "  Repita"; P2="$REPLY"
-		[ -n "$P1" ] && [ "$P1" = "$P2" ] && break
-		c_warn "as senhas não batem (ou estão vazias)"
-	done
-	HASH=$(printf '%s' "$P1" | sha256sum | cut -d' ' -f1)
-	echo "Usuário e senha do AdGuard (os que você criou no assistente):"
-	ask "  Usuário do AdGuard" ""; AGU="$REPLY"
-	ask_secret "  Senha do AdGuard"; AGP="$REPLY"
+	# sem senha: o painel abre no primeiro acesso (senha, nome, domínio e bloqueador)
 	cat > "$CONF" <<EOF
 {
   "listen": ":8090",
-  "domain": "$(json_escape "$DOMAIN")",
-  "password_sha256": "$HASH",
-  "adguard_url": "http://127.0.0.1:8080",
-  "adguard_user": "$(json_escape "$AGU")",
-  "adguard_pass": "$(json_escape "$AGP")",
+  "domain": "phonelab.lan",
+  "password_sha256": "",
   "caddyfile": "$CADDYFILE",
   "interface": "$IFACE",
   "device": "auto"
@@ -258,7 +164,7 @@ fi
 DOMAIN=$(sed -n 's/.*"domain": *"\([^"]*\)".*/\1/p' "$CONF" | head -n1)
 [ -n "$DOMAIN" ] || DOMAIN=phonelab.lan
 
-# ------------------------------------------------------------------ 7. binário do painel
+# ------------------------------------------------------------------ 5. binário do painel
 if [ -n "$SRC_DIR" ] && [ -x "$SRC_DIR/phonelab" ]; then
 	c_info "Usando o painel deste pacote ($SRC_DIR/phonelab)"
 	BIN_SRC="$SRC_DIR/phonelab"
@@ -299,7 +205,7 @@ systemctl enable phonelab >/dev/null 2>&1
 systemctl restart phonelab
 c_ok "serviço phonelab ativo (a tela, a bateria e o firewall dos apps ficam por conta dele)"
 
-# ------------------------------------------------------------------ 8. Caddy
+# ------------------------------------------------------------------ 6. Caddy
 if [ -f "$CADDYFILE" ] && grep -q "127.0.0.1:8090" "$CADDYFILE"; then
 	c_ok "Caddy já aponta para o painel"
 else
@@ -308,14 +214,7 @@ else
 http://$DOMAIN, http://$IP {
 	reverse_proxy 127.0.0.1:8090
 }
-
-http://adguard.$DOMAIN {
-	reverse_proxy 127.0.0.1:8080
-}
 EOF
-	if [ "$WITH_NETDATA" = 1 ]; then
-		printf '\nhttp://board.%s {\n\treverse_proxy 127.0.0.1:19999\n}\n' "$DOMAIN" >> "$CADDYFILE"
-	fi
 	if caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
 		systemctl enable caddy >/dev/null 2>&1
 		systemctl restart caddy
@@ -326,10 +225,10 @@ EOF
 	fi
 fi
 
-# ------------------------------------------------------------------ 9. conferência final
+# ------------------------------------------------------------------ 7. conferência final
 sleep 2
 FAIL=""
-for s in adguardhome caddy phonelab; do
+for s in caddy phonelab; do
 	systemctl is-active -q "$s" || FAIL="$FAIL $s"
 done
 wget -q -T 5 -O /dev/null "http://127.0.0.1:8090/" || FAIL="$FAIL painel(http)"
@@ -340,38 +239,27 @@ if [ -n "$FAIL" ]; then
 	echo "     Veja os logs com: journalctl -u NOME -n 40"
 	exit 1
 fi
-# roteador pronto = o AdGuard já resolve o domínio para este aparelho E o DHCP do roteador
-# entrega este aparelho como DNS (o NetworkManager guarda o DNS recebido mesmo com dns=none)
-ROUTER_OK=0
-if nslookup "$DOMAIN" 127.0.0.1 2>/dev/null | grep -v ':53$' | grep -Eq "[[:space:]]$IP([[:space:]]|\$)" &&
-	nmcli -g IP4.DNS device show "$IFACE" 2>/dev/null | tr '|' '\n' | tr -d ' ' | grep -qx "$IP"; then
-	ROUTER_OK=1
-fi
 
-if [ "$ROUTER_OK" = 1 ]; then
+if grep -q '"password_sha256": *""' "$CONF"; then
 	cat <<EOF
-  ✅ PhoneLab instalado! Está tudo pronto.
+  ✅ PhoneLab instalado! Falta só o primeiro acesso.
 
-  Painel:     http://$DOMAIN
-              http://$IP:8090        (sempre funciona)
+  Num computador ou celular conectado ao Wi-Fi da casa, abra:
 
-  O roteador já entrega este aparelho ($IP) como DNS da rede,
-  e os nomes $DOMAIN e *.$DOMAIN já respondem.
+      http://$IP:8090
+
+  e siga o assistente: senha, nome do servidor, domínio e bloqueador de anúncios.
 
   Guia completo: https://github.com/$REPO/tree/main/docs/pt-br
 EOF
 else
 	cat <<EOF
-  ✅ PhoneLab instalado!
+  ✅ PhoneLab instalado e atualizado!
 
-  Painel:     http://$IP:8090        (sempre funciona)
-              http://$DOMAIN         (depois do passo abaixo)
+  Painel:     http://$DOMAIN
+              http://$IP:8090        (sempre funciona)
 
-  No roteador (se ainda não fez):
-    1. Reserve o IP $IP para este aparelho (reserva de DHCP).
-    2. Coloque $IP como DNS primário da rede (e deixe o secundário vazio).
-
-  Os nomes $DOMAIN e *.$DOMAIN já foram cadastrados no AdGuard pelo painel.
+  Para conferir o roteador: Ajustes → Configurar o roteador.
 
   Guia completo: https://github.com/$REPO/tree/main/docs/pt-br
 EOF

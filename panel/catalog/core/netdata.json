@@ -1,0 +1,29 @@
+{
+  "id": "netdata",
+  "version": 1,
+  "name": "Netdata",
+  "category": "Sistema",
+  "icon": "activity",
+  "desc": "Gráficos detalhados de tudo o que acontece no servidor, segundo a segundo. Usa bastante memória: em aparelhos com 1 GB ou menos, os gráficos do painel costumam bastar.",
+  "arch": [
+    "armv7",
+    "arm64",
+    "amd64"
+  ],
+  "ram_mb": 100,
+  "port": 19999,
+  "host": "board",
+  "service": "netdata",
+  "install": [
+    "out=$(apk add -q --no-progress netdata 2>&1) || { echo \"$out\"; exit 1; }",
+    "echo \"Pacote netdata instalado\"",
+    "mkdir -p /var/lib/netdata",
+    "unit netdata root /var/lib/netdata \"/usr/sbin/netdata -D\""
+  ],
+  "remove": [
+    "dropunit netdata; apk del -q netdata >/dev/null 2>&1 || true"
+  ],
+  "purge": [
+    "rm -rf /var/lib/netdata /var/cache/netdata"
+  ]
+}

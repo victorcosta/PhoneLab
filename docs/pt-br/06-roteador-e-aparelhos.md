@@ -2,6 +2,8 @@
 
 Até aqui só o próprio servidor usa o AdGuard. Agora vamos fazer **a rede inteira** usar.
 
+O painel tem uma página com este passo a passo e um **teste ao vivo**: **Ajustes → Configurar o roteador** (ela abre sozinha no fim do primeiro acesso). O indicador fica verde quando o aparelho em que você está já usa o servidor como DNS.
+
 ## 6.1 No roteador
 
 São dois ajustes:

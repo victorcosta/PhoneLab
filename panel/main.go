@@ -78,10 +78,11 @@ func boolOr(p *bool, def bool) bool {
 }
 
 var (
-	cfg     Config
-	cfgPath string
-	mock    bool
-	cfgMu   sync.Mutex
+	cfg       Config
+	cfgPath   string
+	cfgLoaded bool // havia arquivo de config (no modo simulado, sem arquivo = entra sem senha)
+	mock      bool
+	cfgMu     sync.Mutex
 )
 
 func loadConfig(path string) {
@@ -94,7 +95,7 @@ func loadConfig(path string) {
 		StateDir:       "/var/lib/phonelab",
 		NtfyTopic:      "phonelab-alertas",
 		Domain:         "phonelab.lan",
-		Services:       []string{"adguardhome", "caddy", "netdata", "phonelab", "nftables", "sshd", "NetworkManager"},
+		Services:       []string{"caddy", "phonelab", "nftables", "sshd", "NetworkManager"}, // os apps instalados entram sozinhos
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -106,6 +107,7 @@ func loadConfig(path string) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		log.Fatalf("config inválida: %v", err)
 	}
+	cfgLoaded = true
 	// configs migradas da versão "painel" trazem serviços que não existem mais (e às vezes repetidos)
 	seen := map[string]bool{"carga": true, "painel": true}
 	svcs := cfg.Services[:0]
@@ -153,8 +155,8 @@ func newToken() string {
 }
 
 func authed(r *http.Request) bool {
-	if mock && cfg.PasswordSHA256 == "" {
-		return true
+	if cfg.PasswordSHA256 == "" { // primeiro acesso: nada abre antes de criar a senha
+		return mock && !cfgLoaded
 	}
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
@@ -192,13 +194,17 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "senha incorreta")
 		return
 	}
+	startSession(w)
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func startSession(w http.ResponseWriter) {
 	tok := newToken()
 	sessMu.Lock()
 	sessions[tok] = time.Now().Add(30 * 24 * time.Hour)
 	sessMu.Unlock()
 	saveSessions()
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 30 * 24 * 3600})
-	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -633,6 +639,7 @@ type DNSInfo struct {
 	Rules      map[string]string `json:"rules"`
 	OK         bool              `json:"ok"`
 	Error      string            `json:"error,omitempty"`
+	Missing    bool              `json:"missing,omitempty"` // AdGuard não instalado
 	Protection bool              `json:"protection"`
 	Version    string            `json:"version"`
 	Queries    int64             `json:"queries"`
@@ -659,7 +666,9 @@ func getDNS(force bool) DNSInfo {
 		return dnsCache
 	}
 	var d DNSInfo
-	if mock {
+	if !appInstalled("adguard") {
+		d.Missing, d.Error = true, "o AdGuard Home não está instalado"
+	} else if mock {
 		d = mockDNS()
 	} else {
 		var st agStatus
@@ -769,9 +778,6 @@ func serviceInfo(name string) Service {
 		st := mockState[name]
 		if st == "" {
 			st = "active"
-		}
-		if name == "netdata" { // simula instalação com --no-netdata (serviço não existe)
-			return Service{Name: name}
 		}
 		return Service{Name: name, Desc: name, Active: st, Sub: map[string]string{"active": "running", "inactive": "dead"}[st], Since: time.Now().Add(-3 * time.Hour).Format(time.RFC3339), MemMB: float64(5 + mrand.Intn(40)), Exists: true}
 	}
@@ -1113,6 +1119,8 @@ func main() {
 			os.Exit(catalogCmd(os.Args[2:]))
 		case "app-test":
 			os.Exit(appTestCmd(os.Args[2:]))
+		case "reset-password":
+			os.Exit(resetPasswordCmd(os.Args[2:]))
 		}
 	}
 	flag.StringVar(&cfgPath, "config", "/etc/phonelab/config.json", "arquivo de configuração")
@@ -1130,7 +1138,11 @@ func main() {
 	os.MkdirAll(filepath.Join(cfg.StateDir, "apps"), 0700)
 	initCatalog()
 	if !mock {
+		migrateCoreApps()
 		go catalogKeeper()
+	} else if setupNeeded() {
+		mockInstalled = map[string]bool{} // primeiro acesso simulado: aparelho recém-instalado
+		mockCaddy = mockCaddy[:strings.Index(mockCaddy, "\n\n")+1]
 	}
 	loadDevice()
 	loadSessions()
@@ -1152,6 +1164,8 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", handleLogin)
 	mux.HandleFunc("POST /api/logout", handleLogout)
+	mux.HandleFunc("GET /api/setup", handleSetupInfo)
+	mux.HandleFunc("POST /api/setup", handleSetup)
 	mux.HandleFunc("GET /api/version", requireAuth(handleVersion))
 	mux.HandleFunc("POST /api/panel/update", requireAuth(handleSelfUpdate))
 	mux.HandleFunc("POST /api/panel/rollback", requireAuth(handleRollback))

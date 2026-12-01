@@ -301,7 +301,7 @@ let timers = [];
 function every(ms, fn) { timers.push(setInterval(fn, ms)); }
 function clearTimers() { timers.forEach(clearInterval); timers = []; }
 
-const routes = { "": "home", sistema: "sistema", dns: "dns", apps: "apps", servicos: "servicos", caddy: "caddy", ajustes: "ajustes" };
+const routes = { "": "home", sistema: "sistema", dns: "dns", apps: "apps", servicos: "servicos", caddy: "caddy", ajustes: "ajustes", roteador: "roteador" };
 const pages = {};
 let caddyDirty = false;
 
@@ -398,7 +398,10 @@ pages.home = async function () {
     } else { $("#h-bat").textContent = "—"; $("#h-bat-f").textContent = "Sem leitura"; }
 
     const d = sum.dns;
-    if (!d.ok) {
+    if (d.missing) {
+      $("#h-prot").innerHTML = `<span class="badge">sem bloqueador</span>`;
+      $("#h-dns").innerHTML = `<div class="notice" style="margin:0">${icon("shield")}<div>O bloqueio de anúncios ainda não está instalado. <a href="#/apps" style="text-decoration:underline">Instale o AdGuard Home na Loja</a>: o PhoneLab configura tudo sozinho.</div></div>`;
+    } else if (!d.ok) {
       $("#h-prot").innerHTML = `<span class="badge bad">sem conexão</span>`;
       $("#h-dns").innerHTML = `<div class="notice" style="margin:0">${icon("alert")}<div>Não consegui falar com o AdGuard: ${esc(d.error)}</div></div>`;
     } else {
@@ -573,8 +576,12 @@ pages.dns = async function () {
 async function dnsOverview() {
   const body = $("#d-body");
   const render = d => {
+    if (d.missing) {
+      body.innerHTML = `<div class="notice">${icon("shield")}<div>O bloqueio de anúncios ainda não está instalado. <a href="#/apps" style="text-decoration:underline">Instale o AdGuard Home na Loja</a>: o PhoneLab configura tudo sozinho.</div></div>`;
+      return;
+    }
     if (!d.ok) {
-      body.innerHTML = `<div class="notice">${icon("alert")}<div><b>Não consegui falar com o AdGuard.</b><br>${esc(d.error)}<br><br>Confira se o serviço está rodando em <a href="#/servicos" style="text-decoration:underline">Serviços</a> e se o usuário e a senha do AdGuard estão certos em <span class="mono">/etc/painel/config.json</span>.</div></div>`;
+      body.innerHTML = `<div class="notice">${icon("alert")}<div><b>Não consegui falar com o AdGuard.</b><br>${esc(d.error)}<br><br>Confira se o serviço está rodando em <a href="#/servicos" style="text-decoration:underline">Serviços</a> e se o usuário e a senha do AdGuard estão certos em <span class="mono">/etc/phonelab/config.json</span>.</div></div>`;
       return;
     }
     $("#d-sub").textContent = `AdGuard Home ${d.version} · últimas 24 horas`;
@@ -1089,6 +1096,12 @@ pages.ajustes = async function () {
       </div>
 
       <div class="card">
+        <div class="card-head"><h2>${icon("wifi")} Roteador</h2></div>
+        <p class="muted-sm" style="margin:0 0 12px">Passo a passo para o servidor virar o DNS da casa, com um teste ao vivo.</p>
+        <a class="btn" href="#/roteador">Configurar o roteador</a>
+      </div>
+
+      <div class="card">
         <div class="card-head"><h2>${icon("download")} Atualizações</h2><span id="u-badge"></span></div>
         <div id="u-body"><div class="skeleton" style="padding:14px 0">Verificando…</div></div>
       </div>
@@ -1323,6 +1336,67 @@ pages.ajustes = async function () {
   $("#a-off").onclick = () => power("poweroff");
 };
 
+/* ------------------------------------------------------------------ page: roteador */
+pages.roteador = async function () {
+  const view = $("#view");
+  const [apps, sm] = await Promise.all([api("/api/apps").catch(() => ({})), SERVER_IP ? null : api("/api/summary").catch(() => ({}))]);
+  if (sm && sm.ip) SERVER_IP = sm.ip;
+  const ag = ((apps && apps.apps) || []).find(a => a.id === "adguard");
+  const ip = esc(SERVER_IP || "IP do servidor"), dom = esc(DOMAIN);
+  const step = (n, html) => `<div class="row" style="align-items:flex-start;gap:12px"><span class="badge">${n}</span><div style="flex:1">${html}</div></div>`;
+  const brand = (name, html) => `<details class="r-brand"><summary>${name}</summary><div class="muted-sm">${html}</div></details>`;
+  view.innerHTML = `
+    <div class="page-head"><div><h1>Configurar o roteador</h1><p>Para o bloqueio de anúncios e os nomes ${dom} valerem em todos os aparelhos da casa</p></div></div>
+    ${ag && !ag.installed ? `<div class="notice">${icon("alert")}<div><b>O AdGuard Home não está instalado.</b> <a href="#/apps" style="text-decoration:underline">Instale na Loja</a> antes de mudar o roteador: sem ele, a internet da casa para de abrir sites.</div></div>` : ""}
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>${icon("wifi")} Teste ao vivo</h2></div>
+      <div id="r-status"><span class="badge"><span class="spinner"></span>Testando…</span></div>
+      <div id="r-tips"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>${icon("check")} Passo a passo</h2></div>
+      ${step(1, `<b>Reserve o IP ${ip} para este servidor.</b><div class="muted-sm">No roteador, procure por “Reserva de DHCP”, “Reserva de endereço” ou “IP fixo”. Assim o endereço do servidor nunca muda.</div>`)}
+      ${step(2, `<b>Coloque ${ip} como DNS primário da rede.</b><div class="muted-sm">Fica nas opções do servidor DHCP (às vezes em “LAN”). Deixe o DNS secundário vazio ou repita ${ip}: com 8.8.8.8 ou o da operadora, parte dos aparelhos foge do bloqueio.</div>`)}
+      ${step(3, `<b>Reconecte o Wi-Fi.</b><div class="muted-sm">Desligue e ligue o Wi-Fi deste aparelho (ou espere alguns minutos). O teste acima fica verde quando der certo.</div>`)}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${icon("globe")} Onde fica no seu roteador</h2></div>
+      <p class="muted-sm" style="margin:0 0 8px">Os nomes dos menus mudam um pouco entre modelos e versões.</p>
+      ${brand("TP-Link Deco (app Deco)", `DNS: <b>Mais → Avançado → Servidor DHCP → Endereço DNS</b>, escolha Personalizado e coloque ${ip}.<br>Reserva: <b>Mais → Avançado → Reserva de endereço</b>, escolha este servidor (${esc(HOST)}).`)}
+      ${brand("TP-Link (pelo navegador)", `Abra <span class="mono">http://tplinkwifi.net</span> ou <span class="mono">http://192.168.0.1</span>. DNS: <b>Avançado → Rede → Servidor DHCP → DNS primário</b> = ${ip}.<br>Reserva: na mesma tela, <b>Reserva de endereço</b>.`)}
+      ${brand("Modem da operadora (Vivo, Claro, TIM, Oi…)", `Abra <span class="mono">http://192.168.15.1</span> (Vivo) ou <span class="mono">http://192.168.0.1</span> / <span class="mono">http://192.168.1.1</span> e procure <b>LAN</b> ou <b>DHCP</b>. Muitos modems de operadora não deixam trocar o DNS. Nesse caso: peça à operadora o modo <b>bridge</b> e use um roteador seu, ou coloque ${ip} como DNS manualmente em cada aparelho.`)}
+      ${brand("Outro roteador", `Procure nas configurações por <b>DHCP</b>, <b>LAN</b> ou <b>DNS</b>. A reserva costuma se chamar “IP estático”, “Reserva de DHCP” ou “Address Reservation”.`)}
+    </div>`;
+
+  // o navegador tenta carregar uma imagem pelo nome: só abre se o DNS deste aparelho já é o servidor
+  const test = () => new Promise(res => {
+    const img = new Image(), t = setTimeout(() => { img.src = ""; res(false); }, 4000);
+    img.onload = () => { clearTimeout(t); res(true); };
+    img.onerror = () => { clearTimeout(t); res(false); };
+    img.src = `http://${DOMAIN}/icon-192.png?t=${Date.now()}`;
+  });
+  let fails = 0;
+  const check = async () => {
+    const ok = await test();
+    const st = $("#r-status"), tips = $("#r-tips");
+    if (route.current !== "roteador" || !st) return;
+    fails = ok ? 0 : fails + 1;
+    st.innerHTML = ok
+      ? `<span class="badge good"><span class="dot"></span>Este aparelho já usa o servidor como DNS</span><p class="muted-sm" style="margin:10px 0 0">Os endereços <b>http://${dom}</b> e <b>http://nome.${dom}</b> funcionam aqui. Para conferir outro aparelho, abra esta página nele.</p>`
+      : `<span class="badge warn"><span class="spinner"></span>Ainda não: este aparelho não abre http://${dom}</span><p class="muted-sm" style="margin:10px 0 0">O teste se repete a cada 5 segundos.</p>`;
+    tips.innerHTML = !ok && fails >= 3 ? `<div class="muted-sm" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px"><b>Já mudou o roteador e continua assim?</b> Algo neste aparelho pode estar usando outro DNS:
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><b>Android:</b> Configurações → Rede → <b>DNS privado</b> → Desativado ou Automático.</li>
+        <li><b>iPhone/Mac:</b> desligue a <b>Retransmissão Privada do iCloud</b> e, em Ajustes → Wi-Fi → ⓘ, o <b>Limitar rastreamento de endereço IP</b>.</li>
+        <li><b>VPN</b> ligada usa o DNS dela: desligue para testar.</li>
+        <li><b>Navegador com DNS seguro</b> (Chrome: Privacidade → Usar DNS seguro; Firefox: DNS por HTTPS): desative.</li>
+        <li>Reconecte o Wi-Fi: alguns aparelhos guardam o DNS antigo por um tempo.</li>
+      </ul></div>` : "";
+  };
+  check();
+  every(5000, check);
+};
+
 /* ------------------------------------------------------------------ boot */
 function showLogin() {
   clearTimers();
@@ -1330,6 +1404,40 @@ function showLogin() {
   $("#login").classList.remove("hidden");
   setTimeout(() => $("#login-pass").focus(), 50);
 }
+function showSetup(s) {
+  clearTimers();
+  $("#login").classList.add("hidden");
+  $("#app").classList.add("hidden");
+  $("#setup").classList.remove("hidden");
+  const name = $("#s-name"), dom = $("#s-domain");
+  name.value = s.name || "";
+  dom.value = s.domain === "phonelab.lan" && s.name ? s.name + ".lan" : (s.domain || "");
+  let touched = false;
+  dom.oninput = () => { touched = true; };
+  name.oninput = () => { if (!touched) dom.value = (name.value.trim().toLowerCase() || "phonelab") + ".lan"; };
+  if (!s.lan) {
+    $("#setup-error").textContent = "Abra esta página num aparelho conectado ao Wi-Fi da casa.";
+    $("#setup-go").disabled = true;
+  }
+  setTimeout(() => $("#s-pass").focus(), 50);
+}
+$("#setup-form").onsubmit = async e => {
+  e.preventDefault();
+  const err = $("#setup-error"), btn = $("#setup-go");
+  err.textContent = "";
+  if ($("#s-pass").value !== $("#s-pass2").value) { err.textContent = "As senhas não batem."; return; }
+  const blocker = $("#setup-form input[name=blocker]:checked").value;
+  btn.disabled = true;
+  try {
+    const r = await api("/api/setup", { body: { password: $("#s-pass").value, name: $("#s-name").value, domain: $("#s-domain").value, blocker } });
+    $("#setup").classList.add("hidden");
+    $("#s-pass").value = $("#s-pass2").value = "";
+    history.replaceState(null, "", blocker ? "#/roteador" : "#/");
+    await showApp();
+    if (r.warning) toast(r.warning, true);
+    if (r.job) { await runJob(r.job, "Instalando o AdGuard Home"); if (route.current === "roteador") route(); }
+  } catch (x) { err.textContent = x.message; btn.disabled = false; }
+};
 async function showApp() {
   $("#login").classList.add("hidden");
   $("#app").classList.remove("hidden");
@@ -1357,4 +1465,7 @@ window.addEventListener("beforeunload", e => { if (caddyDirty) { e.preventDefaul
 
 hydrateIcons();
 applyTheme(getTheme());
-api("/api/me").then(showApp).catch(() => showLogin());
+api("/api/me").then(showApp).catch(async () => {
+  const s = await api("/api/setup").catch(() => ({}));
+  if (s.needed) showSetup(s); else showLogin();
+});

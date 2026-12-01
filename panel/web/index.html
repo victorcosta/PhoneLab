@@ -30,6 +30,26 @@
   </form>
 </div>
 
+<div id="setup" class="login hidden">
+  <form class="login-card setup-card" id="setup-form">
+    <div class="brand-mark big"><svg viewBox="0 0 32 32"><rect x="10" y="5" width="12" height="22" rx="3"/><path d="M14.5 22.5h3"/></svg></div>
+    <h1>Bem-vindo ao PhoneLab</h1>
+    <p class="muted">Primeiro acesso: leva um minuto.</p>
+    <label>Senha do painel<input type="password" id="s-pass" autocomplete="new-password" minlength="4" required></label>
+    <label>Repita a senha<input type="password" id="s-pass2" autocomplete="new-password" required></label>
+    <label>Nome do servidor<input id="s-name" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    <label>Domínio da casa<input id="s-domain" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <small>Os apps vão abrir em nome.domínio (ex.: notas.casa.lan). Prefira terminar em .lan.</small></label>
+    <fieldset>
+      <legend>Bloqueador de anúncios</legend>
+      <label class="radio"><input type="radio" name="blocker" value="adguard" checked> <span><b>AdGuard Home</b> (recomendado)<small>Bloqueia anúncios na casa toda e faz os nomes funcionarem. Instala e configura sozinho.</small></span></label>
+      <label class="radio"><input type="radio" name="blocker" value=""> <span><b>Nenhum por enquanto</b><small>Dá para instalar depois, na Loja.</small></span></label>
+    </fieldset>
+    <button class="btn primary" type="submit" id="setup-go">Concluir</button>
+    <p class="error" id="setup-error"></p>
+  </form>
+</div>
+
 <div id="app" class="app hidden">
   <aside class="sidebar">
     <div class="brand">

@@ -60,7 +60,7 @@ type Profile struct {
 
 var dev Profile
 
-// "lg,hammerhead\x00qcom,msm8974\x00" -> ["lg,hammerhead", "qcom,msm8974"]
+// "lge,hammerhead\x00qcom,msm8974\x00" -> ["lge,hammerhead", "qcom,msm8974"]
 func dtCompatible() []string {
 	b, err := os.ReadFile("/proc/device-tree/compatible")
 	if err != nil {

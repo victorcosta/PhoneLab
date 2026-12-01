@@ -51,8 +51,8 @@ Roteador ── DNS da rede = celular ──► todos os aparelhos da casa
    ```sh
    wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh | sudo sh
    ```
-3. **No roteador**, coloque o IP do celular como DNS da rede ([capítulo 6](docs/pt-br/06-roteador-e-aparelhos.md)).
-4. Abra **http://phonelab.lan**.
+3. **No navegador**, abra o endereço que o instalador mostrar (`http://IP:8090`) e siga o assistente: senha, nome, domínio e bloqueador de anúncios.
+4. **No roteador**, coloque o IP do celular como DNS da rede. O painel guia e testa ao vivo ([capítulo 6](docs/pt-br/06-roteador-e-aparelhos.md)).
 
 ## Aparelhos testados
 
@@ -97,9 +97,9 @@ Detalhes, prioridades e critérios de cada tarefa no [backlog](docs/BACKLOG.md).
 
 - [x] Painel, loja de apps, DNS, Caddy, energia, alertas
 - [x] Guia completo em português
-- [ ] Catálogo de apps em arquivos (`catalog/*.yaml`) baixado do GitHub
-- [ ] AdGuard e Netdata como apps da loja + assistente de primeiro acesso no painel
-- [ ] Atualização do painel direto dos Releases do GitHub
+- [x] Catálogo de apps em arquivos (`panel/catalog/apps/*.json`) baixado do GitHub
+- [x] AdGuard e Netdata como apps da loja + assistente de primeiro acesso no painel
+- [x] Atualização do painel direto dos Releases do GitHub
 - [ ] Sites com banco de dados (PHP + SQLite) pelo painel
 - [ ] HTTPS com certificado da casa
 - [ ] Mais perfis de aparelho

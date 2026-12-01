@@ -1,6 +1,6 @@
 # 5. Instalar o PhoneLab
 
-Um comando prepara tudo. Rode **no celular** (pelo SSH):
+Um comando prepara o celular. Rode **no celular** (pelo SSH):
 
 ```sh
 # no celular
@@ -10,50 +10,52 @@ wget -qO- https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/in
 > Prefere ver o script antes de rodar? (Boa prática!) Baixe, leia e rode:
 > `wget https://raw.githubusercontent.com/victorcosta/PhoneLab/main/scripts/install.sh && less install.sh && sudo sh install.sh`
 
-Opções úteis: `--domain casa.lan` (outro domínio), `--no-netdata` (sem o Netdata), `--version v0.2.0`.
+Opção útil: `--version v0.2.0` (instala uma versão específica do painel).
+
+O instalador não faz perguntas: a senha, o nome do servidor, o domínio e o bloqueador de anúncios são escolhidos depois, no navegador.
 
 ## O que o instalador faz
 
 | Passo | Por quê |
 |---|---|
-| Desliga o `systemd-resolved` e fixa o `/etc/resolv.conf` | O resolved ocupa a porta 53 (que o AdGuard precisa) e o NetworkManager reescreve o DNS do sistema. Sem isso, o celular fica sem conseguir resolver nomes. |
+| Desliga o `systemd-resolved` e fixa o `/etc/resolv.conf` | O resolved ocupa a porta 53 (que o bloqueador de anúncios precisa) e o NetworkManager reescreve o DNS do sistema. Sem isso, o celular fica sem conseguir resolver nomes. |
 | Protege o botão de power | Um toque não desliga mais o servidor. |
-| Instala Caddy, AdGuard Home e Netdata | Proxy com nomes, DNS com bloqueio de anúncios, métricas. |
-| Abre as portas no firewall | O postmarketOS bloqueia tudo que não for liberado. |
-| Guia o assistente do AdGuard | Veja abaixo. |
+| Instala o Caddy | É ele que faz os nomes funcionarem: `phonelab.lan` → painel, `notas.phonelab.lan` → app de notas… |
+| Abre as portas 80 e 8090 no firewall | O postmarketOS bloqueia tudo que não for liberado. Cada app abre as próprias portas quando é instalado. |
 | Instala o painel como serviço | Ele também cuida da tela, da bateria e do firewall dos apps. |
-| Configura o Caddy | `phonelab.lan` → painel, `adguard.phonelab.lan`, `board.phonelab.lan`. |
 
-## O assistente do AdGuard
+## Primeiro acesso no navegador
 
-No meio da instalação o script pausa e pede para você abrir `http://IP_DO_CELULAR:3000` no navegador. No assistente:
-
-1. **Interface web de administração**: "Todas as interfaces", **porta 8080** ← importante (a 80 é do Caddy).
-2. **Servidor DNS**: "Todas as interfaces", porta **53**.
-3. Crie **usuário e senha** — o instalador vai pedir em seguida, para o painel mostrar as estatísticas.
-
-Se você deixar a porta 80 por engano, o instalador move para 8080 sozinho.
-
-Volte ao terminal e aperte Enter. O script pede ainda:
-- o **domínio** da casa (padrão `phonelab.lan`);
-- uma **senha para o painel**;
-- o **usuário e a senha do AdGuard**.
-
-## Ao final
+Ao final, o instalador mostra o endereço:
 
 ```
-✅ PhoneLab instalado!
-Painel:  http://192.168.68.71:8090   (sempre funciona)
-         http://phonelab.lan         (depois de configurar o roteador)
+✅ PhoneLab instalado! Falta só o primeiro acesso.
+
+    http://192.168.68.71:8090
 ```
 
-Abra o endereço com IP no navegador e entre com a senha do painel. O painel cadastra sozinho no AdGuard os nomes `phonelab.lan` e `*.phonelab.lan`.
+Abra esse endereço num computador ou celular **conectado ao Wi-Fi da casa** (por segurança, o primeiro acesso só funciona de dentro da rede). O assistente pede:
+
+1. **Senha do painel.**
+2. **Nome do servidor** (ex.: `nexus`). Aparece nas notificações e no terminal.
+3. **Domínio da casa** (ex.: `nexus.lan`). Os apps vão abrir em `nome.domínio`, como `notas.nexus.lan`. Prefira terminar em `.lan`; evite `.local`.
+4. **Bloqueador de anúncios:** o **AdGuard Home** (recomendado) ou nenhum por enquanto.
+
+Com o AdGuard escolhido, o painel instala e configura tudo sozinho, sem o assistente do AdGuard: interface na porta 8080 (`http://adguard.DOMÍNIO`), DNS na porta 53, um usuário gerado (veja em **Apps → AdGuard Home → Acesso**) e os nomes `DOMÍNIO` e `*.DOMÍNIO` cadastrados.
+
+Em seguida o painel abre a página **Configurar o roteador**, que é o [próximo capítulo](06-roteador-e-aparelhos.md).
+
+O assistente não pode ser reaberto depois de concluído. Esqueceu a senha? Pelo SSH, rode `sudo phonelab reset-password`: a senha é apagada e o assistente volta no próximo acesso (apps, dados e configurações continuam).
+
+O **Netdata** (gráficos detalhados) virou app opcional na **Loja**: ele usa bastante memória.
 
 > ⚠️ **Rode o instalador no celular, não no computador.** Confira o prompt antes de colar: tem que ser o do celular (`phonelab:~$`). Se rodar no Mac por engano, ele para logo no começo (não acha o `apk`), mas confira.
 
 ## Rodar de novo / atualizar
 
-O instalador pode ser rodado de novo com segurança: ele só refaz o que falta e mantém sua configuração. Para atualizar só o painel, use **Ajustes → Atualizar o painel** e envie o `.tar.gz` dos Releases.
+O instalador pode ser rodado de novo com segurança: ele só refaz o que falta e mantém sua configuração e seus apps. Para atualizar só o painel, use **Ajustes → Atualizar o painel**.
+
+Quem instalou pela v0.1 não precisa fazer nada: ao atualizar, o AdGuard Home e o Netdata aparecem na Loja como apps instalados, com tudo como estava.
 
 ---
 ← [4. Primeiro acesso](04-primeiro-acesso.md) · Próximo: [6. Roteador e aparelhos da casa →](06-roteador-e-aparelhos.md)

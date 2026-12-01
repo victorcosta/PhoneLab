@@ -2,6 +2,8 @@
 
 Cada app da loja é um arquivo JSON em [`apps/`](apps/), chamado `<id>.json`. O formato está em [`schema.json`](schema.json) (JSON Schema). Editores como o VS Code completam e validam os campos se você apontar o arquivo para esse esquema.
 
+Os apps do núcleo (AdGuard Home e Netdata) ficam em [`core/`](core/): só vão embutidos no painel, não entram no `index.json` e não podem ser trocados pelo catálogo publicado. São os únicos que usam as portas e os endereços reservados (8080/`adguard`, 19999/`board`).
+
 Para propor um app, siga o guia [Adicionar um app à loja](../../docs/pt-br/adicionar-app.md).
 
 ## Como o painel usa o catálogo

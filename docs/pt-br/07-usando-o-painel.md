@@ -5,7 +5,7 @@ Abra `http://phonelab.lan` (ou `http://IP:8090`) e entre com a senha do painel.
 > 📱 **Como app no celular:** iPhone → Safari → Compartilhar → **Adicionar à Tela de Início**. Android → Chrome → ⋮ → **Adicionar à tela inicial**. Abre em tela cheia e funciona no Wi-Fi de casa.
 
 ## Início
-Atalhos (AdGuard, Netdata e apps instalados), CPU, memória, temperatura, bateria, resumo do bloqueio de anúncios e status dos serviços.
+Atalhos dos apps instalados (inclusive AdGuard e Netdata), CPU, memória, temperatura, bateria, resumo do bloqueio de anúncios e status dos serviços.
 
 Os atalhos se adaptam: se você abriu o painel pelo **nome** (`phonelab.lan`), eles usam nomes (`adguard.phonelab.lan`); se abriu pelo **IP**, usam `IP:porta` — útil quando o DNS do aparelho não está apontando para o servidor.
 

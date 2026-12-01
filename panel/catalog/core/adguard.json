@@ -1,0 +1,34 @@
+{
+  "id": "adguard",
+  "version": 1,
+  "name": "AdGuard Home",
+  "category": "Rede",
+  "icon": "shield",
+  "desc": "Bloqueia anúncios e rastreadores em todos os aparelhos da casa e faz os nomes {domain} funcionarem. O PhoneLab configura tudo sozinho.",
+  "tips": "Para valer na casa toda, coloque este servidor como DNS no roteador (Ajustes → Configurar o roteador). Antes de desinstalar, tire esse DNS do roteador: sem ele a internet da casa para de abrir sites.",
+  "arch": [
+    "armv7",
+    "arm64",
+    "amd64"
+  ],
+  "ram_mb": 40,
+  "port": 8080,
+  "host": "adguard",
+  "service": "adguardhome",
+  "extra_ports": [
+    "53/udp",
+    "53/tcp"
+  ],
+  "install": [
+    "out=$(apk add -q --no-progress adguardhome 2>&1) || { echo \"$out\"; exit 1; }",
+    "echo \"Pacote adguardhome instalado\"",
+    "mkdir -p /etc/adguardhome /var/lib/adguardhome",
+    "unit adguardhome root /var/lib/adguardhome \"/usr/bin/adguardhome -c /etc/adguardhome/AdGuardHome.yaml -w /var/lib/adguardhome --no-check-update\""
+  ],
+  "remove": [
+    "dropunit adguardhome; apk del -q adguardhome >/dev/null 2>&1 || true"
+  ],
+  "purge": [
+    "rm -rf /etc/adguardhome /var/lib/adguardhome \"$APPS/adguard.info\""
+  ]
+}

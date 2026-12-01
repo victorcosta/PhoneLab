@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-//go:embed catalog/apps/*.json
+//go:embed catalog/apps/*.json catalog/core/*.json
 var catalogFS embed.FS
 
 type App struct {
@@ -67,6 +67,11 @@ var (
 	reservedPorts = []int{53, 80, 443, 3000, 8080, 8090, 19999}
 	reservedHosts = []string{"adguard", "board", "www"}
 	knownArch     = []string{"armv7", "arm64", "amd64"}
+	// núcleo (catalog/core): vem só embutido no binário e é o único que usa porta/endereço reservados
+	coreApps = map[string]struct {
+		port int
+		host string
+	}{"adguard": {8080, "adguard"}, "netdata": {19999, "board"}}
 )
 
 // validateApp confere um app. O catálogo publicado vem da internet e os scripts rodam
@@ -101,12 +106,12 @@ func validateApp(a App) error {
 	}
 	if a.Port < 1024 || a.Port > 65535 {
 		bad("port deve estar entre 1024 e 65535")
-	} else if slices.Contains(reservedPorts, a.Port) {
+	} else if slices.Contains(reservedPorts, a.Port) && coreApps[a.ID].port != a.Port {
 		bad("port %d é reservada pelo PhoneLab", a.Port)
 	}
 	if !reAppID.MatchString(a.Host) {
 		bad("host inválido (use letras minúsculas, números e hífen)")
-	} else if slices.Contains(reservedHosts, a.Host) {
+	} else if slices.Contains(reservedHosts, a.Host) && coreApps[a.ID].host != a.Host {
 		bad("host %q é reservado pelo PhoneLab", a.Host)
 	}
 	if !reService.MatchString(a.Service) {
@@ -282,6 +287,9 @@ func mergeApps(embedded, published []App) (apps []App, fromPub int) {
 		consider(a, false)
 	}
 	for _, a := range published {
+		if _, core := coreApps[a.ID]; core {
+			continue // o catálogo da internet não redefine o núcleo
+		}
 		consider(a, true)
 	}
 	for id, a := range best {
@@ -332,6 +340,12 @@ func cachePath() string { return filepath.Join(cfg.StateDir, "catalog.json") }
 // initCatalog carrega o embutido e, se houver, o último catálogo publicado baixado.
 func initCatalog() {
 	emb, err := loadAppsDir(catalogFS, "catalog/apps")
+	if err == nil {
+		var core []App
+		if core, err = loadAppsDir(catalogFS, "catalog/core"); err == nil {
+			emb = append(emb, core...)
+		}
+	}
 	if err == nil {
 		err = validateCatalog(emb)
 	}
@@ -441,7 +455,10 @@ func catalogCmd(args []string) int {
 	dir := args[1]
 	apps, err := loadAppsDir(os.DirFS(dir), "apps")
 	if err == nil {
-		err = validateCatalog(apps)
+		var core []App // o núcleo não entra no index.json: painéis antigos recusariam as portas reservadas
+		if core, err = loadAppsDir(os.DirFS(dir), "core"); err == nil {
+			err = validateCatalog(append(slices.Clone(apps), core...))
+		}
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "✗ catálogo inválido:\n"+err.Error())

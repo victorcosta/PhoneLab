@@ -51,11 +51,11 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
 | T9 | [Instalador mínimo](#t9) | Alta | M | — |
-| T10 | [Assistente de primeiro acesso no painel](#t10) | Alta | M | T9 |
-| T11 | [AdGuard Home como app com configuração automática](#t11) | Alta | G | T10, T4 |
-| T12 | [Netdata como app](#t12) | Média | P | T4 |
-| T13 | [Passo do roteador no assistente](#t13) | Alta | M | T11 |
-| T14 | [Migração: instalações v0.1 aparecem com AdGuard/Netdata como apps instalados](#t14) | Alta | P | T11, T12 |
+| T10 | ✅ [Assistente de primeiro acesso no painel](#t10) | Alta | M | T9 |
+| T11 | ✅ [AdGuard Home como app com configuração automática](#t11) | Alta | G | T10, T4 |
+| T12 | ✅ [Netdata como app](#t12) | Média | P | T4 |
+| T13 | ✅ [Passo do roteador no assistente](#t13) | Alta | M | T11 |
+| T14 | ✅ [Migração: instalações v0.1 aparecem com AdGuard/Netdata como apps instalados](#t14) | Alta | P | T11, T12 |
 
 ### E3 · Atualizações pelo GitHub
 
