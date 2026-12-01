@@ -1,0 +1,5 @@
+dist/
+*.tar.gz
+/panel/phonelab
+/panel/phonelab-*
+.DS_Store

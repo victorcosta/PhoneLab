@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: panel/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: gofmt, go vet, sintaxe
+        run: make check
+      - name: Compila para ARMv7 e ARM64
+        run: make release VERSION=ci-${{ github.sha }}
+      - name: Testa o painel em modo simulado
+        run: |
+          cd panel && go build -o /tmp/phonelab . && (/tmp/phonelab -mock &) && sleep 2
+          curl -fsS localhost:8090/api/summary > /dev/null
+          curl -fsS localhost:8090/api/apps > /dev/null
+          curl -fsS localhost:8090/ | grep -q PhoneLab

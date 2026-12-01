@@ -1,0 +1,22 @@
+name: Pedido de app
+description: Sugira um app para a loja do PhoneLab
+labels: ["app"]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App e link do projeto
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Para que serve
+  - type: checkboxes
+    id: req
+    attributes:
+      label: Requisitos (marque o que você sabe)
+      options:
+        - label: Tem versão para ARMv7 ou ARM64 sem Docker
+        - label: Usa menos de 100 MB de memória
+        - label: Tem interface web

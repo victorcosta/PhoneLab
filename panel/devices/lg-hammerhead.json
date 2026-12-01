@@ -1,0 +1,24 @@
+{
+  "id": "lg-hammerhead",
+  "name": "Google/LG Nexus 5",
+  "compatible": ["lg,hammerhead"],
+  "status": "referência",
+  "maintainers": ["@victor"],
+  "battery_dir": "/sys/class/power_supply/battery",
+  "charger_dir": "/sys/class/power_supply/bq24190-charger",
+  "charge_pause": { "file": "f_chg_config", "on": 1, "off": 0 },
+  "charge_voltage": { "file": "constant_charge_voltage", "full": 4208000, "reduced": 4100000 },
+  "input_current": { "file": "input_current_limit", "ua": 1200000 },
+  "battery_temp": {
+    "type": "vadc-ratio",
+    "channel": "LR_MUX1_BAT_THERM",
+    "gnd": "GND_REF",
+    "vdd": "VDD_VADC",
+    "ntc_ohms": 10000,
+    "pullup_ohms": 10000,
+    "beta": 3435
+  },
+  "device_temp": { "iio_name": "bmp280" },
+  "thermal_status": { "file": "f_ntc_fault", "map": { "0": "normal", "5": "fria", "6": "quente" } },
+  "notes": "O campo status da bateria vem com lixo neste kernel; usamos o status do carregador. A temperatura da bateria é estimada pelo termistor (±2–3 °C)."
+}

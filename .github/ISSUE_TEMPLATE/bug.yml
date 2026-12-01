@@ -1,0 +1,27 @@
+name: Problema
+description: Algo não funcionou como esperado
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versão do PhoneLab e aparelho
+      placeholder: "v0.1.0 · Nexus 5"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Saída de: journalctl -u phonelab -n 50 --no-pager"
+      render: shell

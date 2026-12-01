@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guia em português
+    url: https://github.com/SEU_USUARIO/phonelab/tree/main/docs/pt-br
+    about: Antes de abrir uma issue, veja o capítulo de problemas comuns.

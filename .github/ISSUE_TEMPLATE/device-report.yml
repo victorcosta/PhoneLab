@@ -1,0 +1,47 @@
+name: Relato de aparelho
+description: Conte se o PhoneLab funcionou (ou não) no seu celular
+labels: ["aparelho"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Aparelho e codinome
+      placeholder: "Ex.: Google/LG Nexus 5 (lg-hammerhead)"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Resultado
+      options:
+        - Funcionou tudo
+        - Funcionou com ressalvas
+        - Não funcionou
+    validations:
+      required: true
+  - type: checkboxes
+    id: features
+    attributes:
+      label: O que funciona
+      options:
+        - label: Wi-Fi
+        - label: DNS / AdGuard
+        - label: Leitura da bateria (%)
+        - label: Limite de carga (modo por porcentagem)
+        - label: Temperatura da bateria
+        - label: Controle da tela
+  - type: input
+    id: versions
+    attributes:
+      label: Versões
+      placeholder: "PhoneLab v0.1.0 · postmarketOS edge · kernel 6.x"
+  - type: textarea
+    id: info
+    attributes:
+      label: Informações do aparelho
+      description: Saída dos comandos de "Descobrindo os dados do seu aparelho" (docs/pt-br/perfis-de-aparelho.md)
+      render: shell
+  - type: textarea
+    id: notes
+    attributes:
+      label: Observações e dicas para a próxima pessoa
