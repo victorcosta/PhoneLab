@@ -783,7 +783,10 @@ pages.servicos = async function () {
   view.innerHTML = `<div class="page-head"><div><h1>Serviços</h1><p>O que está rodando no servidor</p></div>
       <button class="btn" id="v-ref">${icon("refresh")}Atualizar</button></div>
     <div class="card" style="padding-top:4px;padding-bottom:4px" id="v-list"></div>`;
-  const render = list => {
+  let showAll = false, last = [];
+  const render = all => {
+    last = all;
+    const hidden = all.filter(s => !s.exists).length, list = showAll ? all : all.filter(s => s.exists);
     $("#v-list").innerHTML = list.map(s => `
       <div class="svc" data-name="${esc(s.name)}">
         <div class="info">
@@ -797,11 +800,13 @@ pages.servicos = async function () {
           : `<button class="btn sm" data-a="start">${icon("play")}Iniciar</button>`}
           <button class="btn sm" data-a="logs">${icon("file")}Logs</button>` : ""}
         </div>
-      </div>`).join("");
+      </div>`).join("") + (hidden ? `
+      <div class="svc"><button class="btn sm" data-a="toggle">${showAll ? "Esconder os não instalados" : `Mostrar todos (${hidden} não instalado${hidden > 1 ? "s" : ""})`}</button></div>` : "");
   };
   const load = async () => { const l = await api("/api/services"); if (route.current === "servicos") render(l); };
   $("#v-list").onclick = async e => {
     const btn = e.target.closest("button[data-a]"); if (!btn) return;
+    if (btn.dataset.a === "toggle") { showAll = !showAll; render(last); return; }
     const name = btn.closest(".svc").dataset.name, a = btn.dataset.a, label = SVC_NAMES[name] || name;
     if (a === "logs") {
       modal("Logs · " + label, `<div class="skeleton">Carregando…</div>`);

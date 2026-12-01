@@ -26,10 +26,10 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| B1 | [Instalador: mensagem final quando o roteador já está configurado](#b1) | Média | P | — |
-| B2 | [Migração: limpar serviços legados da config](#b2) | Baixa | P | — |
-| B3 | [Instalador: esconder avisos de redirecionamento do apk](#b3) | Baixa | P | — |
-| B4 | [Painel: lista de serviços sem itens 'não instalados' por padrão](#b4) | Baixa | P | — |
+| B1 | ✅ [Instalador: mensagem final quando o roteador já está configurado](#b1) | Média | P | — |
+| B2 | ✅ [Migração: limpar serviços legados da config](#b2) | Baixa | P | — |
+| B3 | ✅ [Instalador: esconder avisos de redirecionamento do apk](#b3) | Baixa | P | — |
+| B4 | ✅ [Painel: lista de serviços sem itens 'não instalados' por padrão](#b4) | Baixa | P | — |
 
 ## Fase 2 — loja aberta e primeiro acesso (v0.2)
 
@@ -61,7 +61,7 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| T15 | [Consultar o último Release no GitHub](#t15) | Alta | P | — |
+| T15 | ✅ [Consultar o último Release no GitHub](#t15) | Alta | P | — |
 | T16 | [Atualizar o painel direto do GitHub](#t16) | Alta | M | T15 |
 | T17 | [Aviso de nova versão](#t17) | Média | P | T15 |
 | T18 | [Verificação diária automática](#t18) | Baixa | P | T15 |
@@ -137,46 +137,46 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 ## Detalhamento
 
 ### B1
-**Instalador: mensagem final quando o roteador já está configurado** · Polimento e bugs conhecidos · Contínuo — polimento
+✅ **Instalador: mensagem final quando o roteador já está configurado** · Polimento e bugs conhecidos · Contínuo — polimento
 
 Prioridade: Média · Tamanho: P (até 1 dia) · Depende de: —
 
 A mensagem final sempre diz 'depois do passo abaixo' e lista o passo do roteador. Testar se o domínio já resolve para o IP do servidor (consultando o próprio AdGuard) e adaptar o texto.
 
 Pronto quando:
-- [ ] Se `nslookup DOMÍNIO 127.0.0.1` devolve o IP do servidor e o DNS do roteador já aponta para ele, o instalador diz que está tudo pronto
-- [ ] Caso contrário mantém as instruções do roteador
+- [x] Se `nslookup DOMÍNIO 127.0.0.1` devolve o IP do servidor e o DNS do roteador já aponta para ele, o instalador diz que está tudo pronto
+- [x] Caso contrário mantém as instruções do roteador
 
 ### B2
-**Migração: limpar serviços legados da config** · Polimento e bugs conhecidos · Contínuo — polimento
+✅ **Migração: limpar serviços legados da config** · Polimento e bugs conhecidos · Contínuo — polimento
 
 Prioridade: Baixa · Tamanho: P (até 1 dia) · Depende de: —
 
 Config migrada da versão 'painel' mantém `carga` na lista de serviços (aparece como não instalado).
 
 Pronto quando:
-- [ ] Instalador remove `carga` e `painel` da lista `services` ao migrar
-- [ ] Instalações já migradas são corrigidas ao rodar o instalador de novo
+- [x] Instalador remove `carga` e `painel` da lista `services` ao migrar
+- [x] Instalações já migradas são corrigidas ao rodar o instalador de novo
 
 ### B3
-**Instalador: esconder avisos de redirecionamento do apk** · Polimento e bugs conhecidos · Contínuo — polimento
+✅ **Instalador: esconder avisos de redirecionamento do apk** · Polimento e bugs conhecidos · Contínuo — polimento
 
 Prioridade: Baixa · Tamanho: P (até 1 dia) · Depende de: —
 
 Linhas `WARNING: Permanently redirected to http://mirror.nura.eco` assustam quem instala.
 
 Pronto quando:
-- [ ] Avisos de redirecionamento filtrados; erros reais continuam aparecendo
+- [x] Avisos de redirecionamento filtrados; erros reais continuam aparecendo
 
 ### B4
-**Painel: lista de serviços sem itens 'não instalados' por padrão** · Polimento e bugs conhecidos · Contínuo — polimento
+✅ **Painel: lista de serviços sem itens 'não instalados' por padrão** · Polimento e bugs conhecidos · Contínuo — polimento
 
 Prioridade: Baixa · Tamanho: P (até 1 dia) · Depende de: —
 
 Serviços da lista padrão que não existem no aparelho (ex.: netdata com --no-netdata) aparecem como 'não instalado'.
 
 Pronto quando:
-- [ ] Serviços inexistentes ficam ocultos, com opção 'mostrar todos'
+- [x] Serviços inexistentes ficam ocultos, com opção 'mostrar todos'
 
 ### T1
 **Definir o formato do catálogo de apps** · Catálogo de apps aberto · Fase 2 — loja aberta e primeiro acesso (v0.2)
@@ -329,7 +329,7 @@ Pronto quando:
 - [ ] Atualizar de v0.1 para v0.2 mantém tudo funcionando e a loja mostra AdGuard/Netdata como instalados
 
 ### T15
-**Consultar o último Release no GitHub** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
+✅ **Consultar o último Release no GitHub** · Atualizações pelo GitHub · Fase 2 — loja aberta e primeiro acesso (v0.2)
 
 Prioridade: Alta · Tamanho: P (até 1 dia) · Depende de: —
 

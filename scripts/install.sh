@@ -139,11 +139,17 @@ c_ok "botão de power protegido (toque rápido não desliga mais)"
 
 # ------------------------------------------------------------------ 2. pacotes
 c_info "Instalando pacotes (pode levar alguns minutos)…"
-apk update -q
+# apk sem os avisos "Permanently redirected" do espelho (assustam e não são erro); o resto aparece
+apk_q() {
+	if out=$(apk "$@" 2>&1); then st=0; else st=$?; fi
+	printf '%s\n' "$out" | grep -v 'Permanently redirected' | grep -v '^$' || true
+	return $st
+}
+apk_q update -q
 PKGS="caddy caddy-systemd adguardhome ca-certificates"
 [ "$WITH_NETDATA" = 1 ] && PKGS="$PKGS netdata"
 # shellcheck disable=SC2086
-apk add -q --no-progress $PKGS
+apk_q add -q --no-progress $PKGS
 c_ok "pacotes instalados: $PKGS"
 
 unit() { # nome descrição comando
@@ -334,7 +340,28 @@ if [ -n "$FAIL" ]; then
 	echo "     Veja os logs com: journalctl -u NOME -n 40"
 	exit 1
 fi
-cat <<EOF
+# roteador pronto = o AdGuard já resolve o domínio para este aparelho E o DHCP do roteador
+# entrega este aparelho como DNS (o NetworkManager guarda o DNS recebido mesmo com dns=none)
+ROUTER_OK=0
+if nslookup "$DOMAIN" 127.0.0.1 2>/dev/null | grep -v ':53$' | grep -Eq "[[:space:]]$IP([[:space:]]|\$)" &&
+	nmcli -g IP4.DNS device show "$IFACE" 2>/dev/null | tr '|' '\n' | tr -d ' ' | grep -qx "$IP"; then
+	ROUTER_OK=1
+fi
+
+if [ "$ROUTER_OK" = 1 ]; then
+	cat <<EOF
+  ✅ PhoneLab instalado! Está tudo pronto.
+
+  Painel:     http://$DOMAIN
+              http://$IP:8090        (sempre funciona)
+
+  O roteador já entrega este aparelho ($IP) como DNS da rede,
+  e os nomes $DOMAIN e *.$DOMAIN já respondem.
+
+  Guia completo: https://github.com/$REPO/tree/main/docs/pt-br
+EOF
+else
+	cat <<EOF
   ✅ PhoneLab instalado!
 
   Painel:     http://$IP:8090        (sempre funciona)
@@ -348,3 +375,4 @@ cat <<EOF
 
   Guia completo: https://github.com/$REPO/tree/main/docs/pt-br
 EOF
+fi

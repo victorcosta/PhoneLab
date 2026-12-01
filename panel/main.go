@@ -106,6 +106,21 @@ func loadConfig(path string) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		log.Fatalf("config inválida: %v", err)
 	}
+	// configs migradas da versão "painel" trazem serviços que não existem mais (e às vezes repetidos)
+	seen := map[string]bool{"carga": true, "painel": true}
+	svcs := cfg.Services[:0]
+	for _, s := range cfg.Services {
+		if !seen[s] {
+			seen[s] = true
+			svcs = append(svcs, s)
+		}
+	}
+	if len(svcs) != len(cfg.Services) {
+		cfg.Services = svcs
+		if err := saveConfig(); err != nil {
+			log.Printf("aviso: não consegui gravar a config limpa: %v", err)
+		}
+	}
 }
 
 func saveConfig() error {
@@ -754,6 +769,9 @@ func serviceInfo(name string) Service {
 		st := mockState[name]
 		if st == "" {
 			st = "active"
+		}
+		if name == "netdata" { // simula instalação com --no-netdata (serviço não existe)
+			return Service{Name: name}
 		}
 		return Service{Name: name, Desc: name, Active: st, Sub: map[string]string{"active": "running", "inactive": "dead"}[st], Since: time.Now().Add(-3 * time.Hour).Format(time.RFC3339), MemMB: float64(5 + mrand.Intn(40)), Exists: true}
 	}
