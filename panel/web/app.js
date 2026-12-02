@@ -509,11 +509,12 @@ pages.home = async function () {
 /* ------------------------------------------------------------------ page: sistema */
 pages.sistema = async function () {
   let range = "1h";
+  try { if (localStorage.getItem("phonelab-range") === "24h") range = "24h"; } catch { } // a escolha fica salva neste navegador
   const view = $("#view");
   view.innerHTML = `
     <div class="page-head">
       <div><h1>Sistema</h1><p>Uso do servidor ao longo do tempo</p></div>
-      <div class="seg" id="s-range"><button data-r="1h" class="on">1 hora</button><button data-r="24h">24 horas</button></div>
+      <div class="seg" id="s-range"><button data-r="1h" class="${range === "1h" ? "on" : ""}">1 hora</button><button data-r="24h" class="${range === "24h" ? "on" : ""}">24 horas</button></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
       <div class="card"><div class="card-head"><h2>${icon("clock")} Informações</h2></div><div class="kv" id="s-info"></div></div>
@@ -610,7 +611,8 @@ pages.sistema = async function () {
   };
   $("#s-range").onclick = e => {
     const r = e.target.dataset.r; if (!r) return;
-    range = r; $("#s-range").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === r)); load();
+    range = r; try { localStorage.setItem("phonelab-range", r); } catch { }
+    $("#s-range").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === r)); load();
   };
   await load();
   every(15000, () => load().catch(() => { }));

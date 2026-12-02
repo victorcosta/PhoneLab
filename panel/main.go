@@ -423,12 +423,12 @@ func readBatteryBase() Battery {
 	}
 	b.Limit = chargeLimit()
 	b.LimitMode = limitMode()
-	if b.LimitMode == "software" {
+	online, okOnline := readInt(chgPath("online"))
+	b.ChargerOK = okOnline && online == 1
+	// sem carregador a carga também fica desligada: não é pausa (aparelho sem "online": vale o de antes)
+	if b.LimitMode == "software" && (b.ChargerOK || !okOnline) {
 		v, _ := readInt(pausePath())
 		b.Paused = v == dev.ChargePause.Off && b.Limit < 100
-	}
-	if v, ok := readInt(chgPath("online")); ok {
-		b.ChargerOK = v == 1
 	}
 	b.HealthPct, b.Cycles = -1, -1
 	if h := dev.BatteryHealth; h != nil {

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.3
+
+- Bateria: "Pausada no limite" só aparece com o carregador conectado (sem cabo, mostra "Descarregando").
+- Sistema: a escolha de 1 hora ou 24 horas fica salva no navegador.
+
 ## v0.4.2
 
 - DNS → Consultas: filtro por aparelho (seletor com os nomes da rede, ou toque no aparelho de uma linha). Combina com "Bloqueadas" e com a busca.
