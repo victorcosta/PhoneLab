@@ -481,7 +481,6 @@
   "este aparelho": "this device",
   "Bloquear {0}?": "Block {0}?",
   "Desbloquear {0}?": "Unblock {0}?",
-
   "domínio inválido": "invalid domain",
   "ação inválida": "invalid action",
   "nome inválido": "invalid name",
@@ -565,5 +564,22 @@
   "já existe um aparelho com esse nome": "a device with that name already exists",
   "limite de aparelhos atingido": "device limit reached",
   "aparelho não encontrado": "device not found",
-  "o app continua marcado como instalado": "the app is still marked as installed"
+  "o app continua marcado como instalado": "the app is still marked as installed",
+  "(leitura do kernel: {#0}%)": "(kernel reading: {0}%)",
+  "(estimada)": "(estimated)",
+  "Medindo: a carga foi liberada até o fim. Quando o carregador avisar que encheu, o painel guarda a medição e volta ao seu limite (até 6 horas).": "Measuring: charging is allowed up to full. When the charger reports full, the panel saves the measurement and goes back to your limit (up to 6 hours).",
+  "Carregada até o fim, a bateria chega a {#0}% — esse é o novo 100% do painel, e o limite de carga vale nessa escala. Medida em {1}. Estimativa: este aparelho calcula a carga pela tensão.": "Fully charged, the battery reaches {0}% — that is the panel's new 100%, and the charge limit uses this scale. Measured on {1}. Estimate: this device calculates the charge from voltage.",
+  "Carrega a bateria até o fim uma vez para descobrir até onde ela chega. Esse máximo vira o novo 100% do painel, como a saúde da bateria do iPhone.": "Charges the battery to full once to find out how far it gets. That maximum becomes the panel's new 100%, like the iPhone battery health.",
+  "Cancelar medição": "Cancel measurement",
+  "Medir de novo": "Measure again",
+  "Medir saúde da bateria": "Measure battery health",
+  "Esquecer medições": "Forget measurements",
+  "Medir a saúde da bateria?": "Measure the battery health?",
+  "O limite de carga fica desligado até a bateria encher (pode levar algumas horas). Depois o painel volta ao seu limite sozinho.": "The charge limit stays off until the battery is full (it may take a few hours). Then the panel goes back to your limit by itself.",
+  "Esquecer as medições?": "Forget the measurements?",
+  "Use quando trocar a bateria. O painel volta a mostrar a leitura do kernel até medir de novo.": "Use it when you replace the battery. The panel shows the kernel reading again until it measures again.",
+  "Medição iniciada": "Measurement started",
+  "Medição cancelada": "Measurement canceled",
+  "Medições apagadas": "Measurements deleted",
+  "este aparelho não permite controlar a carga; a saúde é medida quando ele carregar até o fim sozinho": "this device doesn't allow charge control; health is measured when it charges to full by itself"
 }

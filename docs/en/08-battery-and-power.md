@@ -33,7 +33,15 @@ Tips: keep the device in a ventilated spot, out of the sun, away from the router
 
 ## Battery health
 
-The panel only shows "battery health" (current capacity versus factory capacity, and cycles) when the kernel reports real values and the device profile declares them (`battery_health`, see [Device profiles](device-profiles.md)). It never shows an estimated number. On the Nexus 5 it doesn't show up: the kernel doesn't report the original capacity or the cycles.
+It works like on the iPhone: the panel finds out **how far the battery can charge**. If, charged to the end (the charger reports full), it only reaches 82%, health is **82%** and that 82% becomes the panel's **new 100%**.
+
+- **Measure:** System → Battery → **Measure battery health**. The charge limit stays off until the battery is full (it may take a few hours) and then comes back by itself. With no charge limit, the panel measures by itself every time the battery fills up.
+- **New scale:** the panel percentage becomes `kernel reading ÷ health × 100`. The original reading still shows in small print.
+- **Charge limit on the new scale:** with 82% health, the 80% limit pauses charging when the kernel reads 65.6% (80% of 82). The phone keeps less charge for power outages, but that's what the rule of three says.
+- **Accuracy:** the panel uses the median of the last 5 measurements. On devices without a fuel gauge (like the Nexus 5) the kernel calculates the % from voltage, so the number is an **estimate** and is labeled as such.
+- **Replaced the battery?** Use **Forget measurements**.
+
+If the kernel reports the real capacity (`charge_full` and `charge_full_design`, declared in the profile under `battery_health`, see [Device profiles](device-profiles.md)), the panel uses that and doesn't estimate.
 
 ## Shutting down and restarting
 

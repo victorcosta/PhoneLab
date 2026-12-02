@@ -27,7 +27,7 @@ Full example: [`lg-hammerhead.json`](../../panel/devices/lg-hammerhead.json). Ev
 | `battery_temp` | `type: "sysfs"` (direct file, with `scale`) or `type: "vadc-ratio"` (thermistor on an IIO ADC: `channel`, `gnd`, `vdd` channels and NTC data) |
 | `device_temp` | Name of the IIO sensor with the internal temperature (e.g. `bmp280`) |
 | `thermal_status` | File with the charger thermal state and the meaning of each value |
-| `battery_health` | Optional. Battery files with the current capacity (`full`), the factory capacity (`design`) and the cycles (`cycles`). Only declare it if the kernel reports real values: the panel never shows estimated health |
+| `battery_health` | Optional. Battery files with the current capacity (`full`), the factory capacity (`design`) and the cycles (`cycles`). Only declare it if the kernel reports real values. Without this field, the panel estimates health from the maximum the battery reaches when the charger reports "Full" |
 | `hardware`, `summary` | For the README table: CPU/memory and a short note. After changing them, run `make devices` |
 
 ## Finding your device's data

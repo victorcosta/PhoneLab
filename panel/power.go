@@ -87,7 +87,14 @@ func limitMode() string {
 // pausar, reduz a tensão de carga (modo aproximado).
 func applyChargeLimit() {
 	lim := chargeLimit()
-	switch limitMode() {
+	if measuring() {
+		lim = 100 // medindo a saúde: deixa carregar até o fim
+	}
+	mode := limitMode()
+	if raw, ok := readInt(batPath("capacity")); mode != "tensao" || lim >= 100 {
+		trackFull(raw, ok) // no modo por tensão com limite, o "Full" vem cedo e não vale como medição
+	}
+	switch mode {
 	case "tensao":
 		cv := dev.ChargeVoltage
 		v := cv.Full
@@ -105,16 +112,22 @@ func applyChargeLimit() {
 		if dev.ChargeVoltage != nil {
 			writeIfDiff(chgPath(dev.ChargeVoltage.File), dev.ChargeVoltage.Full)
 		}
-		capacity, okc := readInt(batPath("capacity"))
+		raw, okc := readInt(batPath("capacity"))
+		// o limite vale na escala da saúde: 80% com saúde 82% = 65,6% na leitura do kernel
+		scale := 1.0
+		if h := healthScale(); h > 0 {
+			scale = h / 100
+		}
+		capacity := float64(raw)
 		switch {
 		case lim >= 100 || !okc:
 			writeIfDiff(p, on)
-		case capacity >= int64(lim):
+		case capacity >= float64(lim)*scale:
 			if !writeIfDiff(p, off) {
 				chgConfigBroken = true
 				applyChargeLimit()
 			}
-		case capacity <= int64(lim-5):
+		case capacity <= float64(lim-5)*scale:
 			writeIfDiff(p, on)
 		}
 	}

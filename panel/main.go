@@ -374,8 +374,12 @@ type Battery struct {
 	DeviceC   float64 `json:"device_c"` // interior do aparelho; -1 = sem leitura
 	Thermal   string  `json:"thermal"`  // normal | fria | quente (carregador)
 	ChargerOK bool    `json:"charger_online"`
-	HealthPct float64 `json:"health_pct"` // capacidade atual / de fábrica; -1 = sem dado confiável
-	Cycles    int64   `json:"cycles"`     // -1 = sem dado
+	HealthPct float64 `json:"health_pct"`       // capacidade atual / de fábrica; -1 = sem dado confiável
+	Cycles    int64   `json:"cycles"`           // -1 = sem dado
+	HealthEst bool    `json:"health_estimated"` // saúde pelo máximo que a bateria alcança (battery_health.go)
+	HealthAt  string  `json:"health_at,omitempty"`
+	Measuring bool    `json:"measuring"` // carga liberada até o fim para medir a saúde
+	Raw       int64   `json:"raw"`       // leitura do kernel; Capacity já vem na escala da saúde
 }
 
 func readBattery() Battery {
@@ -395,7 +399,9 @@ func nanToNeg(f float64) float64 {
 
 func readBatteryBase() Battery {
 	if mock {
-		return Battery{Present: true, Capacity: int64(70 + 8*math.Sin(float64(time.Now().Unix())/900)), Status: "Charging", Charging: true, VoltageV: 3.93, InputMA: 1200, Limit: chargeLimit(), LimitMode: "software", ChargerOK: true, HealthPct: -1, Cycles: -1}
+		b := Battery{Present: true, Capacity: int64(60 + 8*math.Sin(float64(time.Now().Unix())/900)), Status: "Charging", Charging: true, VoltageV: 3.93, InputMA: 1200, Limit: chargeLimit(), LimitMode: "software", ChargerOK: true, HealthPct: -1, Cycles: -1}
+		fillHealth(&b, b.Capacity)
+		return b
 	}
 	var b Battery
 	c, ok := readInt(batPath("capacity"))
@@ -435,6 +441,7 @@ func readBatteryBase() Battery {
 			b.Cycles = v
 		}
 	}
+	fillHealth(&b, c)
 	return b
 }
 
@@ -1167,6 +1174,7 @@ func main() {
 		mockCaddy = mockCaddy[:strings.Index(mockCaddy, "\n\n")+1]
 	}
 	loadDevice()
+	loadBatState()
 	loadSessions()
 	if !loadHistory() && mock {
 		seedMockHistory()
@@ -1208,6 +1216,7 @@ func main() {
 	mux.HandleFunc("POST /api/caddy/validate", requireAuth(handleCaddyValidate))
 	mux.HandleFunc("POST /api/caddy/apply", requireAuth(handleCaddyApply))
 	mux.HandleFunc("POST /api/battery/limit", requireAuth(handleBatteryLimit))
+	mux.HandleFunc("POST /api/battery/measure", requireAuth(handleBatteryMeasure))
 	mux.HandleFunc("POST /api/https", requireAuth(handleHTTPS))
 	mux.HandleFunc("GET /api/device/diagnostics", requireAuth(handleDiagnostics))
 	mux.HandleFunc("GET /api/wireguard", requireAuth(handleWG))

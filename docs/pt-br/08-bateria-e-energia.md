@@ -33,7 +33,15 @@ Dicas: deixe o aparelho num lugar ventilado, fora do sol, longe do roteador (que
 
 ## Saúde da bateria
 
-O painel só mostra a "saúde da bateria" (capacidade atual em relação à de fábrica, e os ciclos) quando o kernel informa valores reais e o perfil do aparelho declara esses arquivos (`battery_health`, veja [Perfis de aparelho](perfis-de-aparelho.md)). Nunca mostra um número estimado. No Nexus 5 ela não aparece: o kernel não informa a capacidade original nem os ciclos.
+Funciona como no iPhone: o painel descobre **até onde a bateria consegue carregar**. Se, carregada até o fim (o carregador avisa que encheu), ela só chega a 82%, a saúde é **82%** e esses 82% passam a ser o **novo 100%** do painel.
+
+- **Medir:** Sistema → Bateria → **Medir saúde da bateria**. O limite de carga fica desligado até a bateria encher (pode levar algumas horas) e depois volta sozinho. Sem limite de carga, o painel mede sozinho cada vez que a bateria enche.
+- **Escala nova:** a porcentagem do painel vira `leitura do kernel ÷ saúde × 100`. A leitura original continua aparecendo em letra pequena.
+- **Limite de carga na escala nova:** com saúde de 82%, o limite de 80% pausa a carga quando o kernel lê 65,6% (80% de 82). O celular guarda menos carga para quando faltar energia, mas é o que a regra de três manda.
+- **Precisão:** o painel usa a mediana das últimas 5 medições. Em aparelhos sem medidor de carga (como o Nexus 5) o kernel calcula a % pela tensão, então o número é uma **estimativa** e aparece marcado assim.
+- **Trocou a bateria?** Use **Esquecer medições**.
+
+Se o kernel informar a capacidade real (`charge_full` e `charge_full_design`, declarados no perfil em `battery_health`, veja [Perfis de aparelho](perfis-de-aparelho.md)), o painel usa esse dado e não estima.
 
 ## Desligar e reiniciar
 
