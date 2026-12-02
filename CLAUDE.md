@@ -92,14 +92,18 @@ Smoke test igual ao da CI: subir `-mock` e `curl -fsS localhost:8090/api/summary
 - Validação: `make check`. Mudou rota/tela: conferir em `make dev` (`-mock`). Mudou energia, rede, instalador ou apps: conferir no aparelho (com autorização).
 - Nunca declare verificações sem evidência.
 
-## Aparelho de testes (rede local)
+## Aparelho de testes
 
-- Nexus 5 (`lg-hammerhead`, ARMv7, 2 GB), hostname `nexus`, IP `192.168.68.71`, domínio `nexus.lan`.
-- `ssh user@192.168.68.71` (entra por chave). **`sudo` pede senha: peça ao usuário para rodar comandos com sudo ou para digitar a senha — nunca grave senhas em arquivos.**
-- Painel: `http://192.168.68.71:8090`. Serviço: `phonelab` (`journalctl -u phonelab -n 50`).
-- Config `/etc/phonelab/config.json` (0600), estado `/var/lib/phonelab`, binário `/usr/local/bin/phonelab`.
-- Testar uma build: `make release`, `scp dist/phonelab-linux-armv7.tar.gz user@192.168.68.71:` e no aparelho `tar xzf … && cd phonelab-linux-armv7 && sudo sh install.sh` (ou Ajustes → Atualizar o painel).
-- O Mac do usuário usa VPN (Pritunl) que impõe DNS; `nexus.lan` resolve via `/etc/resolver/lan`.
+- Dados do aparelho de testes (IP, hostname, SSH, caminhos) ficam em `CLAUDE.local.md`, fora do git. Nunca copie esses dados para arquivos versionados.
+- `sudo` no aparelho pede senha: peça ao usuário para rodar comandos com sudo ou para digitar a senha. Nunca grave senhas em arquivos.
+
+## Segurança do repositório (público)
+
+- Antes de cada commit roda `scripts/check-secrets.sh --staged` (gancho ativado com `make hooks`); o `make check` e o CI rodam `--all`. Não contorne com `--no-verify`.
+- Nunca versionar: chaves, tokens, `config.json` real, `sessions.json`, `wireguard.json`, `*.info`, `.env`, `CLAUDE.local.md`.
+- Dados de exemplo (mock, docs) nunca parecem reais: senhas como `(exemplo)`, nomes genéricos ("iPhone da Ana"), IPs de exemplo.
+- Commits com o e-mail anônimo do GitHub (`…@users.noreply.github.com`), configurado só neste repositório.
+- Mudou autenticação, rotas públicas, comandos como root, firewall, instalador, self-update, HTTPS ou WireGuard: rode `/security-review` antes do commit e trate o que for encontrado.
 
 ## Aprovações e entrega
 

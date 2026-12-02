@@ -15,10 +15,13 @@ Obrigado por querer ajudar! O PhoneLab é feito por gente que tem um celular vel
 Requisitos: Go 1.22+ e Node (só para checar o JavaScript).
 
 ```sh
+make hooks    # uma vez por clone: barra chaves e senhas antes de cada commit
 make dev      # painel com dados simulados em http://localhost:8090
-make check    # gofmt, go vet, sintaxe dos scripts e do JS
+make check    # gofmt, go vet, catálogo, scripts, JS e busca de segredos
 make release  # pacotes ARMv7/ARM64 em dist/
 ```
+
+O repositório é público: **nunca** versione chaves, tokens, o `config.json` do aparelho, senhas de apps (`*.info`) ou `.env`. O `make hooks` ativa `scripts/check-secrets.sh`, que recusa o commit quando encontra algo assim; o CI roda a mesma verificação. Dados de exemplo (mock e docs) não podem parecer reais: use `(exemplo)` no lugar de senhas e nomes genéricos.
 
 O modo simulado (`-mock`) inventa métricas, apps, consultas DNS etc. Dá para mexer em toda a interface sem um celular.
 

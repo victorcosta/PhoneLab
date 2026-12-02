@@ -36,7 +36,7 @@ func clientNames() map[string]string {
 	clientsAt = time.Now()
 	m := map[string]string{}
 	if mock {
-		m = map[string]string{"192.168.68.52": "iPhone do Victor", "192.168.68.60": "MacBook", "192.168.68.71": "PhoneLab"}
+		m = map[string]string{"192.168.68.52": "iPhone da Ana", "192.168.68.60": "MacBook", "192.168.68.71": "PhoneLab"}
 		for k, v := range mockClientNames {
 			m[k] = v
 		}

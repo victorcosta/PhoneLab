@@ -3,3 +3,19 @@ dist/
 /panel/phonelab
 /panel/phonelab-*
 .DS_Store
+
+# segredos e dados locais (o repositório é público; veja scripts/check-secrets.sh)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+config.json
+sessions.json
+wireguard.json
+wg0.conf
+*.info
+CLAUDE.local.md
+.claude/settings.local.json

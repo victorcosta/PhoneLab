@@ -135,7 +135,7 @@ func handleAppInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if mock {
-		writeJSON(w, map[string]string{"info": "Usuário: admin\nSenha: Xk3m9QpL2vRt8w"})
+		writeJSON(w, map[string]string{"info": "Usuário: admin\nSenha: (exemplo do modo simulado)"})
 		return
 	}
 	b, err := os.ReadFile(filepath.Join(cfg.StateDir, "apps", id+".info"))
