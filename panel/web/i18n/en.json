@@ -635,5 +635,19 @@
   "internet {#0}× (última {1})": "internet {0}× (last {1})",
   "Wi-Fi {#0}× · internet {#1}× (última {2})": "Wi-Fi {0}× · internet {1}× (last {2})",
   "há {#0} min": "{0} min ago",
-  "às {0}": "at {0}"
+  "às {0}": "at {0}",
+  "Celular": "Phone",
+  "Núcleos": "Cores",
+  "{0} · {#1} bits": "{0} · {1}-bit",
+  "{0} · {#1} bits · {2} agora (máx. {3})": "{0} · {1}-bit · {2} now (max {3})",
+  "{0} · {#1} bits · {2} agora": "{0} · {1}-bit · {2} now",
+  "Velocidade da internet": "Internet speed",
+  "ainda não testada": "not tested yet",
+  "Testar velocidade": "Test speed",
+  "Testando… (~25 s)": "Testing… (~25 s)",
+  "Mede a internet do servidor (Wi-Fi + operadora) em ~25 s e gasta cerca de 35 MB. Num celular antigo, o processador e o Wi-Fi costumam limitar antes da internet.": "Measures the server's internet (Wi-Fi + ISP) in ~25 s and uses about 35 MB. On an old phone, the processor and Wi-Fi usually limit it before the internet does.",
+  "já existe um teste de velocidade em andamento": "a speed test is already running",
+  "não consegui falar com o servidor de teste: {0}": "could not reach the test server: {0}",
+  "o teste não conseguiu transferir nada; a internet está funcionando?": "the test couldn't transfer anything; is the internet working?",
+  "O servidor testa sozinho todo dia às 4h. O teste leva ~25 s e gasta cerca de 35 MB. Num celular antigo, o processador e o Wi-Fi costumam limitar antes da internet.": "The server tests by itself every day at 4 a.m. The test takes ~25 s and uses about 35 MB. On an old phone, the processor and Wi-Fi usually limit it before the internet does."
 }

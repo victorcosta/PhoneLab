@@ -1193,6 +1193,9 @@ func main() {
 	go powerKeeper()
 	go wgKeeper()
 	go netKeeper()
+	if !mock {
+		go speedKeeper()
+	}
 	go rewriteKeeper()
 	go sampler()
 	go func() {
@@ -1230,6 +1233,7 @@ func main() {
 	mux.HandleFunc("POST /api/battery/measure", requireAuth(handleBatteryMeasure))
 	mux.HandleFunc("GET /api/system/extras", requireAuth(handleExtras))
 	mux.HandleFunc("POST /api/system/cleanup", requireAuth(handleCleanup))
+	mux.HandleFunc("POST /api/system/speedtest", requireAuth(handleSpeedTest))
 	mux.HandleFunc("POST /api/https", requireAuth(handleHTTPS))
 	mux.HandleFunc("GET /api/device/diagnostics", requireAuth(handleDiagnostics))
 	mux.HandleFunc("GET /api/wireguard", requireAuth(handleWG))

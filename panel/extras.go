@@ -5,8 +5,16 @@ package main
 // O que é caro (du, ping) roda em segundo plano e fica em cache.
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
 	"math"
+	mrand "math/rand"
 	"net/http"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -303,10 +311,248 @@ func handleExtras(w http.ResponseWriter, r *http.Request) {
 	ns.WifiDown, ns.NetDown = append([]int64{}, netSt.WifiDown...), append([]int64{}, netSt.NetDown...)
 	netMu.Unlock()
 	wf := wifiCached()
+	model, soc, coreTypes, bits := phoneModel(), socName(), cpuCoreTypes(), strconv.IntSize
+	if mock { // finge o Nexus 5, como o resto do modo simulado
+		model, soc, coreTypes, bits = "Google/LG Nexus 5", "Qualcomm Snapdragon 800 (MSM8974)", "4× Krait", 32
+	}
 	writeJSON(w, map[string]any{
-		"os": osn, "kernel": kernel, "version": version, "cores": cpuCores(), "mhz": fNow, "max_mhz": fMax,
+		"model": model, "soc": soc, "core_types": coreTypes, "bits": bits,
+		"speed": lastSpeed(),
+		"os":    osn, "kernel": kernel, "version": version, "cores": cpuCores(), "mhz": fNow, "max_mhz": fMax,
 		"storage": map[string]any{"parts": diskBreakdown(false), "forecast_days": round1(days), "history_hours": round1(hours)},
 		"net": map[string]any{"band": band(wf.Chan), "ip": hostIP(cfg.Interface), "gateway": gw, "rx": rx, "tx": tx,
 			"gateway_ms": ns.GatewayMS, "internet_ms": ns.NetMS, "wifi_down": ns.WifiDown, "internet_down": ns.NetDown, "checked": ns.Checked},
 	})
+}
+
+// ---------------------------------------------------------------- celular e processador
+
+// SoCs comuns em celulares com postmarketOS (compatible do device-tree → nome comercial)
+var socNames = map[string]string{
+	"qcom,msm8974": "Qualcomm Snapdragon 800", "qcom,msm8974pro": "Qualcomm Snapdragon 801",
+	"qcom,apq8084": "Qualcomm Snapdragon 805", "qcom,msm8916": "Qualcomm Snapdragon 410",
+	"qcom,msm8939": "Qualcomm Snapdragon 615", "qcom,msm8953": "Qualcomm Snapdragon 625",
+	"qcom,msm8996": "Qualcomm Snapdragon 820", "qcom,msm8998": "Qualcomm Snapdragon 835",
+	"qcom,sdm632": "Qualcomm Snapdragon 632", "qcom,sdm660": "Qualcomm Snapdragon 660",
+	"qcom,sdm845": "Qualcomm Snapdragon 845", "qcom,sm7225": "Qualcomm Snapdragon 750G",
+	"qcom,sm8150": "Qualcomm Snapdragon 855", "qcom,sm8250": "Qualcomm Snapdragon 865",
+	"qcom,sc7180": "Qualcomm Snapdragon 7c", "samsung,exynos7870": "Samsung Exynos 7870",
+	"samsung,exynos5420": "Samsung Exynos 5420", "mediatek,mt6765": "MediaTek Helio P35",
+	"rockchip,rk3399": "Rockchip RK3399", "allwinner,sun50i-a64": "Allwinner A64",
+	"nvidia,tegra30": "NVIDIA Tegra 3", "nvidia,tegra124": "NVIDIA Tegra K1",
+}
+
+// núcleos: "implementador:parte" do /proc/cpuinfo → nome
+var coreNames = map[string]string{
+	"0x41:0xc07": "Cortex-A7", "0x41:0xc09": "Cortex-A9", "0x41:0xc0f": "Cortex-A15",
+	"0x41:0xd03": "Cortex-A53", "0x41:0xd04": "Cortex-A35", "0x41:0xd05": "Cortex-A55",
+	"0x41:0xd07": "Cortex-A57", "0x41:0xd08": "Cortex-A72", "0x41:0xd09": "Cortex-A73",
+	"0x41:0xd0a": "Cortex-A75", "0x41:0xd0b": "Cortex-A76", "0x41:0xd0d": "Cortex-A77",
+	"0x51:0x06f": "Krait", "0x51:0x201": "Kryo", "0x51:0x205": "Kryo", "0x51:0x211": "Kryo",
+	"0x51:0x800": "Kryo 2xx Gold", "0x51:0x801": "Kryo 2xx Silver", "0x51:0x802": "Kryo 3xx Gold",
+	"0x51:0x803": "Kryo 3xx Silver", "0x51:0x804": "Kryo 4xx Gold", "0x51:0x805": "Kryo 4xx Silver",
+}
+
+// socName: o primeiro compatible que não é o do próprio aparelho (ex.: qcom,msm8974)
+func socName() string {
+	c := dtCompatible()
+	for i := len(c) - 1; i >= 0; i-- {
+		if n, ok := socNames[c[i]]; ok {
+			_, chip, _ := strings.Cut(c[i], ",")
+			return n + " (" + strings.ToUpper(chip) + ")"
+		}
+	}
+	if len(c) > 1 {
+		return c[len(c)-1]
+	}
+	return ""
+}
+
+// cpuCoreTypes: "4× Krait" ou "4× Cortex-A55 + 4× Cortex-A75" (big.LITTLE)
+func cpuCoreTypes() string {
+	var order []string
+	count := map[string]int{}
+	impl := ""
+	for _, l := range strings.Split(readStr("/proc/cpuinfo"), "\n") {
+		k, v, ok := strings.Cut(l, ":")
+		if !ok {
+			continue
+		}
+		k, v = strings.TrimSpace(k), strings.TrimSpace(v)
+		switch k {
+		case "CPU implementer":
+			impl = v
+		case "CPU part":
+			name := coreNames[impl+":"+v]
+			if name == "" {
+				name = "núcleo " + v
+			}
+			if count[name] == 0 {
+				order = append(order, name)
+			}
+			count[name]++
+		}
+	}
+	var parts []string
+	for _, n := range order {
+		parts = append(parts, strconv.Itoa(count[n])+"× "+n)
+	}
+	return strings.Join(parts, " + ")
+}
+
+func phoneModel() string {
+	if dev.ID != "" && dev.ID != "generic" {
+		return dev.Name
+	}
+	return strings.Trim(readStr("/proc/device-tree/model"), "\x00 ")
+}
+
+// ---------------------------------------------------------------- teste de velocidade
+
+type speedResult struct {
+	Down float64 `json:"down_mbps"`
+	Up   float64 `json:"up_mbps"`
+	At   int64   `json:"at"`
+}
+
+var (
+	speedMu    sync.Mutex // um teste por vez
+	speedResMu sync.Mutex // protege speedLast (lido pela página enquanto um teste roda)
+	speedLast  speedResult
+)
+
+// conta os bytes que já passaram (para medir mesmo se o tempo acabar no meio)
+type countReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countReader) Read(p []byte) (int, error) {
+	k, err := c.r.Read(p)
+	c.n += int64(k)
+	return k, err
+}
+
+type zeroReader struct{}
+
+func (zeroReader) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 0
+	}
+	return len(p), nil
+}
+
+const (
+	speedDown = 25_000_000 // bytes baixados no máximo
+	speedUp   = 10_000_000
+	speedMax  = 12 * time.Second // por sentido; o que passou até aí já vale como medida
+)
+
+func mbps(n int64, d time.Duration) float64 {
+	if d <= 0 {
+		return 0
+	}
+	return round1(float64(n) * 8 / d.Seconds() / 1e6)
+}
+
+// speedTest mede a internet do servidor nos endereços de teste da Cloudflare (sem conta, sem dados pessoais).
+func speedTest() (speedResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), speedMax)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", "https://speed.cloudflare.com/__down?bytes="+strconv.Itoa(speedDown), nil)
+	start := time.Now()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return speedResult{}, fmt.Errorf("não consegui falar com o servidor de teste: %v", err)
+	}
+	cr := &countReader{r: resp.Body}
+	io.Copy(io.Discard, cr) // erro de tempo esgotado é esperado em internet lenta
+	resp.Body.Close()
+	down := mbps(cr.n, time.Since(start))
+
+	ctx2, cancel2 := context.WithTimeout(context.Background(), speedMax)
+	defer cancel2()
+	body := &countReader{r: io.LimitReader(zeroReader{}, speedUp)}
+	req2, _ := http.NewRequestWithContext(ctx2, "POST", "https://speed.cloudflare.com/__up", body)
+	req2.ContentLength = speedUp
+	start = time.Now()
+	if resp2, err := http.DefaultClient.Do(req2); err == nil {
+		io.Copy(io.Discard, resp2.Body)
+		resp2.Body.Close()
+	}
+	up := mbps(body.n, time.Since(start))
+	if cr.n == 0 && body.n == 0 {
+		return speedResult{}, errors.New("o teste não conseguiu transferir nada; a internet está funcionando?")
+	}
+	return speedResult{Down: down, Up: up, At: time.Now().Unix()}, nil
+}
+
+func handleSpeedTest(w http.ResponseWriter, r *http.Request) {
+	if !speedMu.TryLock() {
+		writeErr(w, 409, "já existe um teste de velocidade em andamento")
+		return
+	}
+	defer speedMu.Unlock()
+	var res speedResult
+	var err error
+	if mock {
+		time.Sleep(3 * time.Second)
+		res = speedResult{Down: round1(38 + mrand.Float64()*10), Up: round1(9 + mrand.Float64()*4), At: time.Now().Unix()}
+	} else {
+		res, err = speedTest()
+	}
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	saveSpeed(res)
+	writeJSON(w, res)
+}
+
+func lastSpeed() speedResult {
+	speedResMu.Lock()
+	defer speedResMu.Unlock()
+	return speedLast
+}
+
+// o último resultado fica em disco (sobrevive a reinícios)
+func saveSpeed(res speedResult) {
+	speedResMu.Lock()
+	speedLast = res
+	speedResMu.Unlock()
+	if b, err := json.Marshal(res); err == nil && !mock {
+		writeAtomic(statePath("speed.json"), b, 0600)
+	}
+}
+
+const speedHour = 4 // teste automático às 4h: a casa está dormindo e ninguém sente a rede ocupada
+
+// speedKeeper roda o teste de velocidade uma vez por dia, de madrugada.
+func speedKeeper() {
+	if b, err := os.ReadFile(statePath("speed.json")); err == nil {
+		var r speedResult
+		if json.Unmarshal(b, &r) == nil {
+			speedResMu.Lock()
+			speedLast = r
+			speedResMu.Unlock()
+		}
+	}
+	for {
+		now := time.Now()
+		next := time.Date(now.Year(), now.Month(), now.Day(), speedHour, 0, 0, 0, now.Location())
+		if !next.After(now) {
+			next = next.AddDate(0, 0, 1)
+		}
+		time.Sleep(time.Until(next))
+		if !speedMu.TryLock() {
+			continue // alguém está testando na mão agora
+		}
+		res, err := speedTest()
+		speedMu.Unlock()
+		if err != nil {
+			log.Printf("teste de velocidade: %v", err)
+			continue
+		}
+		saveSpeed(res)
+	}
 }

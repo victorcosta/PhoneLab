@@ -547,12 +547,14 @@ pages.sistema = async function () {
     const ghz = mhz => nf1.format(mhz / 1000) + " GHz";
     const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `há ${m} min` : `às ${new Date(t * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}`; };
     $("#s-info").innerHTML = `
+      ${ex && ex.model ? `<div><span class="k">Celular</span><span class="v">${esc(ex.model)}</span></div>` : ""}
       <div><span class="k">Nome</span><span class="v">${esc(sum.host)}</span></div>
       <div><span class="k">IP</span><span class="v">${esc(sum.ip)}</span></div>
       <div><span class="k">Ligado há</span><span class="v">${fmtUptime(sum.uptime)}</span></div>
       <div><span class="k">Carga (1/5/15 min)</span><span class="v">${esc((sum.load || []).join(" · "))}</span></div>
       <div><span class="k">Memória</span><span class="v">${fmtBytes(sum.mem.used)} / ${fmtBytes(sum.mem.total)}</span></div>
-      ${ex ? `<div><span class="k">Processador</span><span class="v">${ex.cores} núcleos${ex.mhz ? ` · ${ghz(ex.mhz)} agora${ex.max_mhz ? ` (máx. ${ghz(ex.max_mhz)})` : ""}` : ""}</span></div>` : ""}
+      ${ex && ex.soc ? `<div><span class="k">Processador</span><span class="v">${esc(ex.soc)}</span></div>` : ""}
+      ${ex ? `<div><span class="k">Núcleos</span><span class="v">${esc(ex.core_types || ex.cores + " núcleos")} · ${ex.bits} bits${ex.mhz ? ` · ${ghz(ex.mhz)} agora${ex.max_mhz ? ` (máx. ${ghz(ex.max_mhz)})` : ""}` : ""}</span></div>` : ""}
       ${n && n.temp > 0 ? `<div><span class="k">Temperatura da CPU</span><span class="v" style="color:${tempColor(n.temp)}">${nf1.format(n.temp)} °C</span></div>` : ""}
       ${ex ? `<div><span class="k">Sistema</span><span class="v">${esc(ex.os)}</span></div>
       <div><span class="k">Kernel</span><span class="v mono">${esc(ex.kernel)}</span></div>
@@ -562,7 +564,7 @@ pages.sistema = async function () {
     const dp = sum.disk.total ? 100 * sum.disk.used / sum.disk.total : 0;
     $("#s-disk").innerHTML = `<div class="stat"><div class="value" style="margin-top:0">${nf1.format(dp)}<small>% usado</small></div><div class="foot">${fmtBytes(sum.disk.used)} de ${fmtBytes(sum.disk.total)} · ${fmtBytes(sum.disk.total - sum.disk.used)} livres</div><div class="bar"><span style="width:${dp}%;background:${dp > 90 ? "var(--bad)" : "var(--accent)"}"></span></div></div>`;
     if (ex && ex.storage) {
-      const st = ex.storage, parts = (st.parts || []).filter(p => p.bytes > 0), mx = Math.max(1, ...parts.map(p => p.bytes));
+      const st = ex.storage, parts = (st.parts || []).filter(p => p.bytes > 0).sort((a, b) => b.bytes - a.bytes), mx = Math.max(1, ...parts.map(p => p.bytes));
       const fc = st.forecast_days > 0
         ? (st.forecast_days > 730 ? "No ritmo atual, leva mais de 2 anos para encher." : `No ritmo atual, enche em ~${st.forecast_days > 60 ? Math.round(st.forecast_days / 30) + " meses" : Math.max(1, Math.round(st.forecast_days)) + " dias"}.`)
         : st.history_hours >= 6 ? "Uso estável nas últimas horas." : "A previsão aparece depois de algumas horas de histórico.";
@@ -633,11 +635,20 @@ pages.sistema = async function () {
           <div><span class="k">Roteador</span><span class="v mono">${esc(ex.net.gateway || "—")}</span></div>
           <div><span class="k">Tráfego desde que ligou</span><span class="v">↓ ${fmtBytes(ex.net.rx)} · ↑ ${fmtBytes(ex.net.tx)}</span></div>
           <div><span class="k">Latência</span><span class="v">${ex.net.checked ? `roteador ${ex.net.gateway_ms >= 0 ? nf1.format(ex.net.gateway_ms) + " ms" : "sem resposta"} · internet ${ex.net.internet_ms >= 0 ? nf1.format(ex.net.internet_ms) + " ms" : "sem resposta"}` : "medindo…"}</span></div>
+          <div><span class="k">Velocidade da internet</span><span class="v" id="s-speed">${ex.speed && ex.speed.at ? `↓ ${nf1.format(ex.speed.down_mbps)} Mbps · ↑ ${nf1.format(ex.speed.up_mbps)} Mbps <span class="muted-sm">(${ago(ex.speed.at)})</span>` : `<span class="muted-sm">ainda não testada</span>`}</span></div>
           <div><span class="k">Quedas (24 h)</span><span class="v">${!ex.net.wifi_down.length && !ex.net.internet_down.length ? "nenhuma" : [ex.net.wifi_down.length ? `Wi-Fi ${ex.net.wifi_down.length}×` : "", ex.net.internet_down.length ? `internet ${ex.net.internet_down.length}×` : ""].filter(Boolean).join(" · ") + ` (última ${ago(Math.max(...ex.net.wifi_down, ...ex.net.internet_down))})`}</span></div>` : ""}
         </div>
         <div class="chart section" id="s-sig"></div>`;
       lineChart($("#s-sig"), { times, height: 90, yMax: 100, fmt: pct, series: [{ name: "Sinal", color: cssVar("--c3"), values: hist.map(s => s.sig || null) }] });
-      $("#s-wifi").insertAdjacentHTML("beforeend", `<div class="muted-sm" style="margin-top:8px">${wf.signal < 50 ? "Sinal fraco: tente aproximar o servidor do roteador." : "O lugar do servidor está bom para o Wi-Fi."}</div>`);
+      $("#s-wifi").insertAdjacentHTML("beforeend", `<div class="muted-sm" style="margin-top:8px">${wf.signal < 50 ? "Sinal fraco: tente aproximar o servidor do roteador." : "O lugar do servidor está bom para o Wi-Fi."}</div>
+        ${ex ? `<button class="btn" id="s-speedtest" style="margin-top:12px">${icon("activity")}Testar velocidade</button>
+        <p class="muted-sm" style="margin:6px 0 0">O servidor testa sozinho todo dia às 4h. O teste leva ~25 s e gasta cerca de 35 MB. Num celular antigo, o processador e o Wi-Fi costumam limitar antes da internet.</p>` : ""}`);
+      const stBtn = $("#s-speedtest");
+      if (stBtn) stBtn.onclick = async () => {
+        stBtn.disabled = true; stBtn.innerHTML = `<span class="spinner"></span>Testando… (~25 s)`;
+        try { const r = await api("/api/system/speedtest", { body: {} }); toast(`↓ ${nf1.format(r.down_mbps)} Mbps · ↑ ${nf1.format(r.up_mbps)} Mbps`); load(); }
+        catch (err) { toast(err.message, true); stBtn.disabled = false; stBtn.innerHTML = `${icon("activity")}Testar velocidade`; }
+      };
     } else { $("#s-wifi").innerHTML = `<div class="empty">Sem informações do Wi-Fi</div>`; }
     $("#s-cpu-now").textContent = `agora ${nf1.format(n.cpu)}%`;
     $("#s-mem-now").textContent = `agora ${nf1.format(n.mem)}%`;

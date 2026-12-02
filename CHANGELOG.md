@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.7
+
+- Sistema → Wi-Fi: **Testar velocidade** (download e upload do servidor, nos endereços de teste da Cloudflare; ~25 s, ~35 MB). Roda sozinho todo dia às 4h e o último resultado fica salvo.
+- Sistema → Informações: modelo do celular, processador (ex.: Qualcomm Snapdragon 800) e tipo dos núcleos (ex.: 4× Krait · 32 bits).
+- Sistema → Armazenamento: itens em ordem, do que ocupa mais para o que ocupa menos.
+
 ## v0.4.6
 
 - Atualizações e Loja sem depender da cota da API do GitHub (60 consultas por hora por IP). Atrás de CGNAT o IP é dividido com outros clientes da operadora, a cota acabava e aparecia "o GitHub respondeu 403 Forbidden". A versão nova vem do redirecionamento de `/releases/latest` e as notas do CHANGELOG; os apps usam a página de Releases quando a API não responde.
