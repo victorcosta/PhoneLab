@@ -610,6 +610,13 @@ type agStatus struct {
 var agClient = &http.Client{Timeout: 4 * time.Second}
 
 func agDo(method, path string, body any, out any) error {
+	return agDoWith(agClient, method, path, body, out)
+}
+
+// agSlow: para pedidos que o AdGuard demora a responder (ex.: testar servidores criptografados)
+var agSlow = &http.Client{Timeout: 25 * time.Second}
+
+func agDoWith(client *http.Client, method, path string, body any, out any) error {
 	var rd io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
@@ -625,7 +632,7 @@ func agDo(method, path string, body any, out any) error {
 	if cfg.AdGuardUser != "" {
 		req.SetBasicAuth(cfg.AdGuardUser, cfg.AdGuardPass)
 	}
-	resp, err := agClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

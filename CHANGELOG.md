@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.8
+
+- DNS → **Desempenho** (aba nova): servidores de consulta (escolhas prontas ou personalizados, testados antes de trocar), cache otimista, limite de consultas, medição do tempo do DNS e limpeza do cache.
+- AdGuard instalado pelo PhoneLab já vem rápido: Cloudflare + Google em paralelo, cache otimista e sem limite de consultas. O padrão do AdGuard (20 consultas por segundo para a casa toda) deixava sites pesados lentos.
+
 ## v0.4.7
 
 - Sistema → Wi-Fi: **Testar velocidade** (download e upload do servidor, nos endereços de teste da Cloudflare; ~25 s, ~35 MB). Roda sozinho todo dia às 4h e o último resultado fica salvo.

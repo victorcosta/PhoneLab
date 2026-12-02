@@ -708,14 +708,78 @@ pages.dns = async function () {
   const view = $("#view");
   const head = `<div class="page-head"><div><h1>DNS</h1><p id="d-sub">AdGuard Home</p></div>
       <a class="btn" href="${esc(href(appURL("adguard")))}" target="_blank" rel="noopener">${icon("external")}Abrir AdGuard</a></div>
-    <div class="tabs"><a href="#/dns" class="${sub === "" ? "on" : ""}">Visão geral</a><a href="#/dns/aparelhos" class="${sub === "aparelhos" ? "on" : ""}">Aparelhos</a><a href="#/dns/consultas" class="${sub === "consultas" ? "on" : ""}">Consultas</a><a href="#/dns/regras" class="${sub === "regras" ? "on" : ""}">Regras e privacidade</a></div>
+    <div class="tabs"><a href="#/dns" class="${sub === "" ? "on" : ""}">Visão geral</a><a href="#/dns/aparelhos" class="${sub === "aparelhos" ? "on" : ""}">Aparelhos</a><a href="#/dns/consultas" class="${sub === "consultas" ? "on" : ""}">Consultas</a><a href="#/dns/regras" class="${sub === "regras" ? "on" : ""}">Regras e privacidade</a><a href="#/dns/desempenho" class="${sub === "desempenho" ? "on" : ""}">Desempenho</a></div>
     <div id="d-body"><div class="skeleton">Carregando…</div></div>`;
   view.innerHTML = head;
   if (sub === "consultas") return dnsLog();
   if (sub === "regras") return dnsRules();
   if (sub === "aparelhos") return dnsDevices();
+  if (sub === "desempenho") return dnsPerf();
   return dnsOverview();
 };
+
+async function dnsPerf() {
+  const body = $("#d-body");
+  const d = await api("/api/dns/perf");
+  if (route.current !== "dns") return;
+  const cur = d.current, presets = d.presets || [];
+  const isCustom = d.preset === "custom";
+  body.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>${icon("globe")} Servidores de consulta</h2></div>
+      <p class="muted-sm" style="margin:0 0 10px">Para onde o AdGuard pergunta os endereços dos sites que não estão bloqueados nem guardados.</p>
+      <div id="p-presets">${presets.map(p => `
+        <label class="radio-row"><input type="radio" name="preset" value="${esc(p.id)}" ${d.preset === p.id ? "checked" : ""}>
+          <span><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></span></label>`).join("")}
+        <label class="radio-row"><input type="radio" name="preset" value="custom" ${isCustom ? "checked" : ""}>
+          <span><b>Personalizado</b><small>Um endereço por linha (ex.: https://dns.exemplo/dns-query, tls://…, 1.1.1.1).</small></span></label>
+      </div>
+      <textarea id="p-custom" class="mono" rows="3" style="width:100%;margin-top:6px;${isCustom ? "" : "display:none"}" spellcheck="false">${esc((cur.upstreams || []).join("\n"))}</textarea>
+      <p class="muted-sm" style="margin:8px 0 0">Antes de salvar, o painel testa os servidores. Se algum não responder, nada é trocado.</p>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>${icon("bolt")} Velocidade</h2></div>
+      <div class="row">
+        <div><b style="font-weight:600">Cache otimista</b><div class="muted-sm">Responde na hora com o que já sabe e atualiza em segundo plano. Sites que você já visitou carregam sem esperar.</div></div>
+        <label class="switch"><input type="checkbox" id="p-opt" ${cur.cache_optimistic ? "checked" : ""}><span></span></label>
+      </div>
+      <div class="row" style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;align-items:flex-start">
+        <div><b style="font-weight:600">Limite de consultas</b><div class="muted-sm">Serve para servidor aberto na internet. Em casa, um limite baixo deixa sites pesados lentos (o padrão do AdGuard é 20 por segundo para a casa toda).</div></div>
+        <select id="p-rate" class="select">${[[0, "Sem limite (recomendado)"], [20, "20 por segundo"], [50, "50 por segundo"], [100, "100 por segundo"]].concat([0, 20, 50, 100].includes(cur.ratelimit) ? [] : [[cur.ratelimit, cur.ratelimit + " por segundo"]]).map(([v, t]) => `<option value="${v}" ${cur.ratelimit === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      </div>
+      <div class="form-row" style="margin-top:14px"><button class="btn primary" id="p-save">Salvar</button><span id="p-out" class="muted-sm"></span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${icon("activity")} Medir e limpar</h2></div>
+      <p class="muted-sm" style="margin:0 0 10px">A medição pergunta 8 nomes novos (fora do cache) de sites populares e mostra quanto o DNS demora. Use para comparar antes e depois de mudar.</p>
+      <div class="form-row"><button class="btn" id="p-measure">${icon("activity")}Medir agora</button><button class="btn" id="p-clear">${icon("trash")}Limpar cache</button></div>
+      <div id="p-result" style="margin-top:10px"></div>
+    </div>`;
+  hydrateIcons(body);
+  body.querySelectorAll("input[name=preset]").forEach(r => r.onchange = () => { $("#p-custom").style.display = r.value === "custom" && r.checked ? "" : "none"; });
+  $("#p-save").onclick = async () => {
+    const btn = $("#p-save"); btn.disabled = true; $("#p-out").innerHTML = `<span class="spinner"></span>Testando os servidores…`;
+    const preset = body.querySelector("input[name=preset]:checked").value;
+    try {
+      await api("/api/dns/perf", { body: { preset, custom: $("#p-custom").value.split("\n"), ratelimit: +$("#p-rate").value, cache_optimistic: $("#p-opt").checked } });
+      toast("DNS atualizado"); dnsPerf();
+    } catch (err) { $("#p-out").textContent = ""; toast(err.message, true); btn.disabled = false; }
+  };
+  $("#p-measure").onclick = async () => {
+    const btn = $("#p-measure"); btn.disabled = true; $("#p-result").innerHTML = `<span class="spinner"></span>Medindo…`;
+    try {
+      const m = await api("/api/dns/perf/measure", { body: {} });
+      const q = m.avg_ms < 80 ? ["good", "Rápido"] : m.avg_ms < 200 ? ["warn", "Razoável"] : ["bad", "Lento"];
+      $("#p-result").innerHTML = `<span class="badge ${q[0]}">${q[1]}</span> média <b>${nf1.format(m.avg_ms)} ms</b> · pior ${nf1.format(m.max_ms)} ms${m.failed ? ` · <span style="color:var(--bad)">${m.failed} sem resposta</span>` : ""}`;
+    } catch (err) { $("#p-result").innerHTML = `<div class="output err">${esc(err.message)}</div>`; }
+    btn.disabled = false;
+  };
+  $("#p-clear").onclick = async () => {
+    if (!confirm("Limpar o cache do DNS?\n\nOs próximos acessos a cada site esperam uma consulta nova (só da primeira vez).")) return;
+    try { await api("/api/dns/perf/cache-clear", { body: {} }); toast("Cache limpo"); } catch (err) { toast(err.message, true); }
+  };
+}
+
 
 async function dnsOverview() {
   const body = $("#d-body");

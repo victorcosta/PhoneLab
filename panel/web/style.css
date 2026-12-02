@@ -398,6 +398,9 @@ textarea.code {
 .search input { border: 0; outline: none; background: none; width: 100%; }
 .search i { width: 16px; height: 16px; color: var(--faint); }
 .select { height: 34px; border: 1px solid var(--border); border-radius: 9px; padding: 0 8px; background: var(--surface); color: var(--text); max-width: 220px; }
+.radio-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; cursor: pointer; }
+.radio-row input { margin-top: 3px; }
+.radio-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .linkish { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .linkish:hover { text-decoration: underline; }
 .search:focus-within { border-color: var(--accent); }

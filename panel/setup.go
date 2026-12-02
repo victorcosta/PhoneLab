@@ -68,6 +68,12 @@ func setupAdGuard(j *Job) error {
 		time.Sleep(2 * time.Second)
 	}
 	ensureRewrites()
+	// o padrão do AdGuard (20 consultas/s somando a casa toda) deixa sites pesados lentos
+	if err := agDo("POST", "/control/dns_config", dnsRecommended, nil); err != nil {
+		j.log("Aviso: não consegui aplicar o desempenho recomendado do DNS (%v); ajuste em DNS → Desempenho.", err)
+	} else {
+		j.log("DNS com Cloudflare + Quad9 em paralelo, cache otimista e sem limite de consultas.")
+	}
 	j.log("DNS na porta 53 e nomes %s e *.%s cadastrados.", domain(), domain())
 	return nil
 }

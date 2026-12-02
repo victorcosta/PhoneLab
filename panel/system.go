@@ -423,6 +423,10 @@ func registerExtra(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /api/dns/log", requireAuth(handleQueryLog))
 	mux.HandleFunc("GET /api/dns/rules", requireAuth(handleRules))
+	mux.HandleFunc("GET /api/dns/perf", requireAuth(handleDNSPerf))
+	mux.HandleFunc("POST /api/dns/perf", requireAuth(handleDNSPerfSave))
+	mux.HandleFunc("POST /api/dns/perf/measure", requireAuth(handleDNSMeasure))
+	mux.HandleFunc("POST /api/dns/perf/cache-clear", requireAuth(handleDNSCacheClear))
 	mux.HandleFunc("POST /api/dns/rule", requireAuth(handleRuleSet))
 	mux.HandleFunc("POST /api/dns/forget", requireAuth(handleForget))
 	mux.HandleFunc("POST /api/dns/client", requireAuth(handleClientName))
