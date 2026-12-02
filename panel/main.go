@@ -458,8 +458,9 @@ type Sample struct {
 	RX   float64 `json:"rx"` // KB/s
 	TX   float64 `json:"tx"`
 	Bat  float64 `json:"bat"`
-	Sig  float64 `json:"sig"`  // sinal do Wi-Fi (%)
-	BatT float64 `json:"batt"` // temperatura da bateria (°C, -1 = sem leitura)
+	Sig  float64 `json:"sig"`            // sinal do Wi-Fi (%)
+	BatT float64 `json:"batt"`           // temperatura da bateria (°C, -1 = sem leitura)
+	Disk float64 `json:"disk,omitempty"` // % do armazenamento usado (para a previsão de quando enche)
 }
 
 type ring struct {
@@ -527,6 +528,7 @@ func sampler() {
 		if math.IsNaN(s.Temp) {
 			s.Temp = -1
 		}
+		s.Disk = round1(diskUsedPct())
 		histMu.Lock()
 		current = s
 		shortHist.add(s)
@@ -552,8 +554,9 @@ func average(ss []Sample) Sample {
 		a.Bat += s.Bat
 		a.Sig += s.Sig
 		a.BatT += s.BatT
+		a.Disk += s.Disk
 	}
-	return Sample{T: ss[len(ss)-1].T, CPU: round1(a.CPU / n), Mem: round1(a.Mem / n), Temp: round1(a.Temp / n), RX: round1(a.RX / n), TX: round1(a.TX / n), Bat: round1(a.Bat / n), Sig: round1(a.Sig / n), BatT: round1(a.BatT / n)}
+	return Sample{T: ss[len(ss)-1].T, CPU: round1(a.CPU / n), Mem: round1(a.Mem / n), Temp: round1(a.Temp / n), RX: round1(a.RX / n), TX: round1(a.TX / n), Bat: round1(a.Bat / n), Sig: round1(a.Sig / n), BatT: round1(a.BatT / n), Disk: round1(a.Disk / n)}
 }
 
 func seedMockHistory() {
@@ -564,7 +567,7 @@ func seedMockHistory() {
 	}
 	for i := 287; i >= 0; i-- {
 		x := float64(now - int64(i)*300)
-		longHist.add(Sample{T: now - int64(i)*300, CPU: round1(14 + 9*math.Sin(x/5000) + mrand.Float64()*4), Mem: round1(42 + 4*math.Sin(x/9000)), Temp: round1(40 + 4*math.Sin(x/7000)), RX: round1(25 + 20*math.Abs(math.Sin(x/4000))), TX: round1(9 + 7*math.Abs(math.Cos(x/3000))), Bat: round1(75 + 5*math.Sin(x/20000))})
+		longHist.add(Sample{T: now - int64(i)*300, CPU: round1(14 + 9*math.Sin(x/5000) + mrand.Float64()*4), Mem: round1(42 + 4*math.Sin(x/9000)), Temp: round1(40 + 4*math.Sin(x/7000)), RX: round1(25 + 20*math.Abs(math.Sin(x/4000))), TX: round1(9 + 7*math.Abs(math.Cos(x/3000))), Bat: round1(75 + 5*math.Sin(x/20000)), Disk: round1(15 + float64(287-i)*0.004)})
 	}
 	current = shortHist.buf[len(shortHist.buf)-1]
 }
@@ -1189,6 +1192,7 @@ func main() {
 	go historySaver()
 	go powerKeeper()
 	go wgKeeper()
+	go netKeeper()
 	go rewriteKeeper()
 	go sampler()
 	go func() {
@@ -1224,6 +1228,8 @@ func main() {
 	mux.HandleFunc("POST /api/caddy/apply", requireAuth(handleCaddyApply))
 	mux.HandleFunc("POST /api/battery/limit", requireAuth(handleBatteryLimit))
 	mux.HandleFunc("POST /api/battery/measure", requireAuth(handleBatteryMeasure))
+	mux.HandleFunc("GET /api/system/extras", requireAuth(handleExtras))
+	mux.HandleFunc("POST /api/system/cleanup", requireAuth(handleCleanup))
 	mux.HandleFunc("POST /api/https", requireAuth(handleHTTPS))
 	mux.HandleFunc("GET /api/device/diagnostics", requireAuth(handleDiagnostics))
 	mux.HandleFunc("GET /api/wireguard", requireAuth(handleWG))

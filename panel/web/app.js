@@ -540,17 +540,43 @@ pages.sistema = async function () {
     </div>`;
 
   const load = async () => {
-    const [sum, hist] = await Promise.all([api("/api/summary"), api("/api/history?range=" + range)]);
+    const [sum, hist, ex] = await Promise.all([api("/api/summary"), api("/api/history?range=" + range), api("/api/system/extras").catch(() => null)]);
     if (route.current !== "sistema") return;
     const times = hist.map(s => s.t), n = sum.now, b = sum.battery, pct = v => nf1.format(v) + "%";
+    const svcs = sum.services || [], svcOn = svcs.filter(s => s.active === "active").length, svcBad = svcs.filter(s => s.active === "failed").length;
+    const ghz = mhz => nf1.format(mhz / 1000) + " GHz";
+    const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `há ${m} min` : `às ${new Date(t * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}`; };
     $("#s-info").innerHTML = `
       <div><span class="k">Nome</span><span class="v">${esc(sum.host)}</span></div>
       <div><span class="k">IP</span><span class="v">${esc(sum.ip)}</span></div>
       <div><span class="k">Ligado há</span><span class="v">${fmtUptime(sum.uptime)}</span></div>
       <div><span class="k">Carga (1/5/15 min)</span><span class="v">${esc((sum.load || []).join(" · "))}</span></div>
-      <div><span class="k">Memória</span><span class="v">${fmtBytes(sum.mem.used)} / ${fmtBytes(sum.mem.total)}</span></div>`;
+      <div><span class="k">Memória</span><span class="v">${fmtBytes(sum.mem.used)} / ${fmtBytes(sum.mem.total)}</span></div>
+      ${ex ? `<div><span class="k">Processador</span><span class="v">${ex.cores} núcleos${ex.mhz ? ` · ${ghz(ex.mhz)} agora${ex.max_mhz ? ` (máx. ${ghz(ex.max_mhz)})` : ""}` : ""}</span></div>` : ""}
+      ${n && n.temp > 0 ? `<div><span class="k">Temperatura da CPU</span><span class="v" style="color:${tempColor(n.temp)}">${nf1.format(n.temp)} °C</span></div>` : ""}
+      ${ex ? `<div><span class="k">Sistema</span><span class="v">${esc(ex.os)}</span></div>
+      <div><span class="k">Kernel</span><span class="v mono">${esc(ex.kernel)}</span></div>
+      <div><span class="k">PhoneLab</span><span class="v">${esc(ex.version)}</span></div>` : ""}
+      <div><span class="k">Última reinicialização</span><span class="v">${new Date(Date.now() - sum.uptime * 1000).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></div>
+      <div><span class="k">Serviços</span><span class="v"><a href="#/servicos" style="text-decoration:underline">${svcOn} rodando</a>${svcBad ? ` · <span style="color:var(--bad)">${svcBad} com falha</span>` : ""}</span></div>`;
     const dp = sum.disk.total ? 100 * sum.disk.used / sum.disk.total : 0;
     $("#s-disk").innerHTML = `<div class="stat"><div class="value" style="margin-top:0">${nf1.format(dp)}<small>% usado</small></div><div class="foot">${fmtBytes(sum.disk.used)} de ${fmtBytes(sum.disk.total)} · ${fmtBytes(sum.disk.total - sum.disk.used)} livres</div><div class="bar"><span style="width:${dp}%;background:${dp > 90 ? "var(--bad)" : "var(--accent)"}"></span></div></div>`;
+    if (ex && ex.storage) {
+      const st = ex.storage, parts = (st.parts || []).filter(p => p.bytes > 0), mx = Math.max(1, ...parts.map(p => p.bytes));
+      const fc = st.forecast_days > 0
+        ? (st.forecast_days > 730 ? "No ritmo atual, leva mais de 2 anos para encher." : `No ritmo atual, enche em ~${st.forecast_days > 60 ? Math.round(st.forecast_days / 30) + " meses" : Math.max(1, Math.round(st.forecast_days)) + " dias"}.`)
+        : st.history_hours >= 6 ? "Uso estável nas últimas horas." : "A previsão aparece depois de algumas horas de histórico.";
+      $("#s-disk").insertAdjacentHTML("beforeend", `
+        <h3 style="margin:16px 0 8px;font-size:13px">O que ocupa espaço</h3>
+        <div class="kv">${parts.map(p => `<div><span class="k">${esc(p.name)}</span><span class="v">${fmtBytes(p.bytes)}</span></div><div class="bar" style="margin:-4px 0 6px;height:4px"><span style="width:${100 * p.bytes / mx}%"></span></div>`).join("")}</div>
+        <p class="muted-sm" style="margin:10px 0">${fc}</p>
+        <button class="btn" id="s-clean">${icon("trash")}Liberar espaço</button>
+        <p class="muted-sm" style="margin:6px 0 0">Apaga logs antigos do sistema (fica o último 50 MB) e o cache de pacotes. Não mexe nos apps nem nos dados.</p>`);
+      $("#s-clean").onclick = async () => {
+        if (!confirm("Liberar espaço?\n\nApaga os logs antigos do sistema e o cache de pacotes. Apps, dados e configurações não são afetados.")) return;
+        try { const r = await api("/api/system/cleanup", { body: {} }); await runJob(r.job, "Liberar espaço"); load(); } catch (err) { toast(err.message, true); }
+      };
+    }
     if (b.present) {
       $("#s-bat-badge").innerHTML = b.paused ? `<span class="badge">${icon("check")}Pausada no limite</span>` : b.charging ? `<span class="badge good">${icon("bolt")}${esc(batStatus(b))}</span>` : `<span class="badge ${b.status === "Discharging" ? "warn" : ""}">${b.status === "Discharging" ? icon("battery") : ""}${esc(batStatus(b))}</span>`;
       $("#s-bat").innerHTML = `
@@ -602,7 +628,12 @@ pages.sistema = async function () {
         <div class="kv" style="margin-top:12px">
           <div><span class="k">Rede</span><span class="v">${esc(wf.ssid)}</span></div>
           <div><span class="k">Velocidade do link</span><span class="v">${esc(wf.rate)}</span></div>
-          <div><span class="k">Canal</span><span class="v">${esc(wf.chan)}</span></div>
+          <div><span class="k">Canal</span><span class="v">${esc(wf.chan)}${ex && ex.net.band ? ` · ${ex.net.band}` : ""}</span></div>
+          ${ex ? `<div><span class="k">IP do servidor</span><span class="v mono">${esc(ex.net.ip)}</span></div>
+          <div><span class="k">Roteador</span><span class="v mono">${esc(ex.net.gateway || "—")}</span></div>
+          <div><span class="k">Tráfego desde que ligou</span><span class="v">↓ ${fmtBytes(ex.net.rx)} · ↑ ${fmtBytes(ex.net.tx)}</span></div>
+          <div><span class="k">Latência</span><span class="v">${ex.net.checked ? `roteador ${ex.net.gateway_ms >= 0 ? nf1.format(ex.net.gateway_ms) + " ms" : "sem resposta"} · internet ${ex.net.internet_ms >= 0 ? nf1.format(ex.net.internet_ms) + " ms" : "sem resposta"}` : "medindo…"}</span></div>
+          <div><span class="k">Quedas (24 h)</span><span class="v">${!ex.net.wifi_down.length && !ex.net.internet_down.length ? "nenhuma" : [ex.net.wifi_down.length ? `Wi-Fi ${ex.net.wifi_down.length}×` : "", ex.net.internet_down.length ? `internet ${ex.net.internet_down.length}×` : ""].filter(Boolean).join(" · ") + ` (última ${ago(Math.max(...ex.net.wifi_down, ...ex.net.internet_down))})`}</span></div>` : ""}
         </div>
         <div class="chart section" id="s-sig"></div>`;
       lineChart($("#s-sig"), { times, height: 90, yMax: 100, fmt: pct, series: [{ name: "Sinal", color: cssVar("--c3"), values: hist.map(s => s.sig || null) }] });

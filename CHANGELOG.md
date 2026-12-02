@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.5
+
+- Sistema → Informações: processador (núcleos e frequência, quando o kernel informa), temperatura da CPU, sistema, kernel, versão do PhoneLab, última reinicialização e resumo dos serviços.
+- Sistema → Armazenamento: o que ocupa espaço (sistema, apps, AdGuard, logs, cache, PhoneLab), previsão de quando enche e botão **Liberar espaço** (logs antigos e cache de pacotes, com confirmação).
+- Sistema → Wi-Fi: banda (2,4/5 GHz), IP do servidor e do roteador, tráfego desde que ligou, latência até o roteador e a internet, e quedas nas últimas 24 h.
+
 ## v0.4.4
 
 - Saúde da bateria com condição, como no iPhone: **Normal** (80% ou mais), **Desgastada** (70–79%) e **Crítico** (abaixo de 70%), com aviso pelo ntfy quando piora.
