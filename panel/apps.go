@@ -26,9 +26,15 @@ set -e
 APPS="$STATE_DIR/apps"
 mkdir -p "$APPS"
 randpass() { tr -dc 'A-Za-z0-9' </dev/urandom | head -c 14; }
-gh_asset() {
-  wget -qO- "https://api.github.com/repos/$1/releases/latest" \
-    | grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"$/\1/' | grep -E "$2" | head -n1
+gh_asset() { # dono/repo regex -> URL do arquivo do último Release
+  u=$(wget -qO- "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
+    | grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"$/\1/' | grep -E "$2" | head -n1)
+  if [ -z "$u" ]; then # API sem cota (comum atrás de CGNAT): usa as páginas de Releases, que não têm esse limite
+    t=$(wget -S --spider "https://github.com/$1/releases/latest" 2>&1 | sed -n 's/.*[Ll]ocation: .*\/releases\/tag\/\([^ ]*\).*/\1/p' | head -n1 | tr -d '\r')
+    [ -n "$t" ] && u=$(wget -qO- "https://github.com/$1/releases/expanded_assets/$t" \
+      | grep -o 'href="/[^"]*/releases/download/[^"]*"' | sed 's|^href="|https://github.com|; s|"$||' | grep -E "$2" | head -n1)
+  fi
+  echo "$u"
 }
 fetch_bin() { # url nome-do-binario destino
   t=$(mktemp -d)

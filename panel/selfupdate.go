@@ -15,6 +15,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -197,12 +198,14 @@ type release struct {
 var (
 	relMu    sync.Mutex
 	relCache *release
-	ghClient = &http.Client{Timeout: 15 * time.Second}
 	dlClient = &http.Client{Timeout: 5 * time.Minute} // Wi-Fi do celular pode ser lento
 	ghBase   = "https://github.com/"                  // de onde vêm os pacotes dos Releases
 )
 
-// latestRelease consulta o último Release; guarda por 6 h (a API sem token aceita 60 consultas/hora).
+// latestRelease descobre o último Release sem a API do GitHub: a API aceita só 60 consultas
+// por hora por IP público, e atrás de CGNAT esse IP é dividido com outros clientes da operadora
+// (a cota acaba e o GitHub responde 403). A página /releases/latest redireciona para a versão
+// e as notas vêm do CHANGELOG.md daquela tag. Guarda por 6 h.
 func latestRelease(refresh bool) (release, error) {
 	relMu.Lock()
 	defer relMu.Unlock()
@@ -213,31 +216,24 @@ func latestRelease(refresh bool) (release, error) {
 	if mock {
 		rel = release{Tag: "v9.9.9", Name: "PhoneLab v9.9.9 (simulação)", Notes: "- Exemplo de novidade\n- Exemplo de correção", URL: "https://github.com/" + repo() + "/releases", Published: time.Now().Format(time.RFC3339)}
 	} else {
-		req, _ := http.NewRequest("GET", "https://api.github.com/repos/"+repo()+"/releases/latest", nil)
-		req.Header.Set("Accept", "application/vnd.github+json")
+		noRedirect := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		req, _ := http.NewRequest("GET", ghBase+repo()+"/releases/latest", nil)
 		req.Header.Set("User-Agent", "phonelab/"+version)
-		resp, err := ghClient.Do(req)
+		resp, err := noRedirect.Do(req)
 		if err != nil {
 			return rel, fmt.Errorf("não consegui falar com o GitHub: %v", err)
 		}
-		defer resp.Body.Close()
-		if resp.StatusCode == 404 {
+		resp.Body.Close()
+		loc := resp.Header.Get("Location")
+		_, tag, ok := strings.Cut(loc, "/releases/tag/")
+		switch {
+		case resp.StatusCode == 404 || (ok && tag == ""):
 			return rel, fmt.Errorf("nenhum Release publicado em %s", repo())
-		}
-		if resp.StatusCode != 200 {
+		case !ok:
 			return rel, fmt.Errorf("o GitHub respondeu %s", resp.Status)
 		}
-		var gh struct {
-			TagName     string `json:"tag_name"`
-			Name        string `json:"name"`
-			Body        string `json:"body"`
-			HTMLURL     string `json:"html_url"`
-			PublishedAt string `json:"published_at"`
-		}
-		if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&gh); err != nil {
-			return rel, fmt.Errorf("resposta inválida do GitHub: %v", err)
-		}
-		rel = release{Tag: gh.TagName, Name: gh.Name, Notes: gh.Body, URL: gh.HTMLURL, Published: gh.PublishedAt}
+		tag, _ = url.PathUnescape(strings.Trim(tag, "/"))
+		rel = release{Tag: tag, Name: "PhoneLab " + tag, URL: loc, Notes: releaseNotes(tag)}
 	}
 	rel.Current = version
 	rel.Newer = newerVersion(rel.Tag, version)
@@ -247,6 +243,22 @@ func latestRelease(refresh bool) (release, error) {
 }
 
 // semver lê "vX.Y.Z"; o que vier depois (como "-3-gabc123-dirty") é ignorado.
+// releaseNotes pega a seção "## <tag>" do CHANGELOG.md daquela versão ("" se não achar).
+func releaseNotes(tag string) string {
+	b, err := download("https://raw.githubusercontent.com/"+repo()+"/"+url.PathEscape(tag)+"/CHANGELOG.md", 512<<10)
+	if err != nil {
+		return ""
+	}
+	_, rest, ok := strings.Cut(string(b), "\n## "+tag+"\n")
+	if !ok {
+		return ""
+	}
+	if i := strings.Index(rest, "\n## "); i >= 0 {
+		rest = rest[:i]
+	}
+	return strings.TrimSpace(rest)
+}
+
 func semver(s string) (v [3]int, ok bool) {
 	parts := strings.SplitN(strings.TrimPrefix(s, "v"), ".", 3)
 	if len(parts) != 3 {

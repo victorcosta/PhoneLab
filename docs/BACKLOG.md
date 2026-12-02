@@ -130,7 +130,7 @@ As issues no GitHub são criadas a partir deste arquivo com `scripts/dev/criar-i
 
 | ID | Tarefa | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
-| T42 | [Site de documentação (GitHub Pages)](#t42) | Média | M | — |
+| T42 | ✅ [Site de documentação (GitHub Pages)](#t42) | Média | M | — |
 | T43 | [Posts de lançamento](#t43) | Alta | P | — |
 | T44 | [Vídeo/GIF da instalação e do painel](#t44) | Média | P | — |
 

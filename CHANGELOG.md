@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.6
+
+- Atualizações e Loja sem depender da cota da API do GitHub (60 consultas por hora por IP). Atrás de CGNAT o IP é dividido com outros clientes da operadora, a cota acabava e aparecia "o GitHub respondeu 403 Forbidden". A versão nova vem do redirecionamento de `/releases/latest` e as notas do CHANGELOG; os apps usam a página de Releases quando a API não responde.
+
 ## v0.4.5
 
 - Sistema → Informações: processador (núcleos e frequência, quando o kernel informa), temperatura da CPU, sistema, kernel, versão do PhoneLab, última reinicialização e resumo dos serviços.
