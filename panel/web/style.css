@@ -397,6 +397,9 @@ textarea.code {
 .search { display: flex; align-items: center; gap: 8px; height: 34px; border: 1px solid var(--border); border-radius: 9px; padding: 0 10px; background: var(--surface); }
 .search input { border: 0; outline: none; background: none; width: 100%; }
 .search i { width: 16px; height: 16px; color: var(--faint); }
+.select { height: 34px; border: 1px solid var(--border); border-radius: 9px; padding: 0 8px; background: var(--surface); color: var(--text); max-width: 220px; }
+.linkish { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
 .search:focus-within { border-color: var(--accent); }
 
 .apps-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }

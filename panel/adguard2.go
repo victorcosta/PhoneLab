@@ -268,6 +268,11 @@ func handleQueryLog(w http.ResponseWriter, r *http.Request) {
 		status = "blocked"
 	}
 	search := q.Get("search")
+	client := q.Get("client") // IP de um aparelho: só as consultas dele
+	if client != "" && net.ParseIP(client) == nil {
+		writeErr(w, 400, "aparelho inválido")
+		return
+	}
 	var out []LogEntry
 	if mock {
 		doms := []string{"www.google.com", "doubleclick.net", "i.instagram.com", "app-measurement.com", "api.whatsapp.net", "graph.facebook.com", "ads.youtube.com", "time.apple.com"}
@@ -276,10 +281,10 @@ func handleQueryLog(w http.ResponseWriter, r *http.Request) {
 		for i := 0; i < 60; i++ {
 			d := doms[i%len(doms)]
 			blk := strings.Contains(d, "doubleclick") || strings.Contains(d, "ads.") || strings.Contains(d, "measurement")
-			if isHidden(d, mockHidden) || (status == "blocked" && !blk) || (search != "" && !strings.Contains(d, search)) {
+			ip := ips[i%len(ips)]
+			if isHidden(d, mockHidden) || (status == "blocked" && !blk) || (search != "" && !strings.Contains(d, search)) || (client != "" && ip != client) {
 				continue
 			}
-			ip := ips[i%len(ips)]
 			e := LogEntry{Time: time.Now().Add(-time.Duration(i*37) * time.Second).Format(time.RFC3339), Domain: d, Type: "A", Client: ip, ClientName: names[ip], Blocked: blk, ElapsedMS: 12.4}
 			if blk {
 				e.Reason, e.Rule = "FilteredBlackList", "||"+d+"^"
@@ -294,6 +299,11 @@ func handleQueryLog(w http.ResponseWriter, r *http.Request) {
 	v.Set("response_status", status)
 	if search != "" {
 		v.Set("search", search)
+	} else if client != "" {
+		v.Set("search", client) // o AdGuard também busca pelo aparelho; a conferência exata é feita abaixo
+	}
+	if client != "" {
+		v.Set("limit", "500") // o filtro por aparelho descarta parte: busca mais para sobrar o bastante
 	}
 	var resp struct {
 		Data []struct {
@@ -319,6 +329,9 @@ func handleQueryLog(w http.ResponseWriter, r *http.Request) {
 	}
 	names := clientNames()
 	for _, e := range resp.Data {
+		if client != "" && e.Client != client {
+			continue
+		}
 		le := LogEntry{Time: e.Time, Domain: strings.TrimSuffix(e.Question.Name, "."), Type: e.Question.Type, Client: e.Client, ClientName: e.ClientInfo.Name, Reason: e.Reason}
 		if le.ClientName == "" {
 			le.ClientName = names[e.Client]

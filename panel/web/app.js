@@ -792,10 +792,11 @@ async function dnsDevices() {
 
 async function dnsLog() {
   const body = $("#d-body");
-  let filter = "all", search = "";
+  let filter = "all", search = "", client = "";
   body.innerHTML = `
     <div class="toolbar">
       <label class="search grow">${icon("search")}<input id="q-search" placeholder="Filtrar por site ou aparelho"></label>
+      <select id="q-client" class="select" aria-label="Aparelho"><option value="">Todos os aparelhos</option></select>
       <div class="seg" id="q-filter"><button data-f="all" class="on">Todas</button><button data-f="blocked">Bloqueadas</button></div>
       <button class="btn" id="q-ref">${icon("refresh")}Atualizar</button>
     </div>
@@ -803,7 +804,7 @@ async function dnsLog() {
     <p class="muted-sm" style="margin-top:12px">Algum site ou app parou de funcionar? Filtre por <b>Bloqueadas</b>, procure o domínio dele e toque em ${icon("ok")} para liberar.</p>`;
   hydrateIcons(body);
   const load = async () => {
-    const qs = new URLSearchParams({ filter }); if (search) qs.set("search", search);
+    const qs = new URLSearchParams({ filter }); if (search) qs.set("search", search); if (client) qs.set("client", client);
     const r = await api("/api/dns/log?" + qs);
     if (route.current !== "dns") return;
     const rules = r.rules || {};
@@ -812,7 +813,7 @@ async function dnsLog() {
       <tr class="qrow">
         <td class="t">${new Date(e.time).toLocaleTimeString(LOCALE)}</td>
         <td class="dom" title="${esc(e.domain)}">${esc(e.domain)}${ruleTag(rules, e.domain)}</td>
-        <td class="cl">${e.client_name ? `${esc(e.client_name)} <span class="muted-sm mono">${esc(e.client)}</span>` : `<span class="mono">${esc(e.client)}</span>`}</td>
+        <td class="cl"><button class="linkish" data-client="${esc(e.client)}" title="Ver só as consultas deste aparelho">${e.client_name ? `${esc(e.client_name)} <span class="muted-sm mono">${esc(e.client)}</span>` : `<span class="mono">${esc(e.client)}</span>`}</button></td>
         <td class="st">${e.blocked ? `<span class="badge bad">bloqueado</span>` : e.allowed ? `<span class="badge good">liberado</span>` : `<span class="badge">ok</span>`}</td>
         <td class="act">${domainActions(e.domain, rules)}</td>
       </tr>`).join("")}</tbody></table>` : `<div class="empty">Nenhuma consulta encontrada</div>`;
@@ -821,7 +822,20 @@ async function dnsLog() {
   $("#q-search").oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { search = e.target.value.trim(); load(); }, 350); };
   $("#q-filter").onclick = e => { const f = e.target.dataset.f; if (!f) return; filter = f; $("#q-filter").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.f === f)); load(); };
   $("#q-ref").onclick = () => load().then(() => toast("Atualizado"));
-  $("#q-card").onclick = e => handleDomainAction(e, load);
+  const pickClient = ip => { client = ip; $("#q-client").value = ip; load(); };
+  $("#q-client").onchange = e => pickClient(e.target.value);
+  $("#q-card").onclick = e => { const c = e.target.closest("[data-client]"); if (c) return pickClient(c.dataset.client); handleDomainAction(e, load); };
+  api("/api/dns/devices").then(d => {
+    const sel = $("#q-client");
+    if (!sel) return;
+    for (const dv of d.devices || []) {
+      const o = document.createElement("option");
+      o.value = dv.ip;
+      o.textContent = (dv.name ? `${dv.name} · ${dv.ip}` : dv.ip) + (dv.self ? " (este aparelho)" : dv.server ? " (servidor)" : "");
+      sel.appendChild(o);
+    }
+    if (client) sel.value = client;
+  }).catch(() => { });
   await load();
   every(20000, () => { if (!$("#q-search").value) load().catch(() => { }); });
 }

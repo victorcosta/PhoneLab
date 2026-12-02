@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.2
+
+- DNS → Consultas: filtro por aparelho (seletor com os nomes da rede, ou toque no aparelho de uma linha). Combina com "Bloqueadas" e com a busca.
+
 ## v0.4.1
 
 - Saúde da bateria estimada, no estilo do iPhone: o painel registra até onde a bateria chega quando o carregador declara que encheu (botão **Medir saúde da bateria** em Sistema → Bateria, ou sozinho quando não há limite). Esse máximo vira o novo 100% do painel e o limite de carga passa a valer nessa escala. Dados reais do kernel, quando existem, têm prioridade.

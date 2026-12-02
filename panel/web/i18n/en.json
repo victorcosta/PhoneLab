@@ -581,5 +581,12 @@
   "Medição iniciada": "Measurement started",
   "Medição cancelada": "Measurement canceled",
   "Medições apagadas": "Measurements deleted",
-  "este aparelho não permite controlar a carga; a saúde é medida quando ele carregar até o fim sozinho": "this device doesn't allow charge control; health is measured when it charges to full by itself"
+  "este aparelho não permite controlar a carga; a saúde é medida quando ele carregar até o fim sozinho": "this device doesn't allow charge control; health is measured when it charges to full by itself",
+  "Todos os aparelhos": "All devices",
+  "Ver só as consultas deste aparelho": "Show only this device's queries",
+  "aparelho inválido": "invalid device",
+  "{0} · {1} (este aparelho)": "{0} · {1} (this device)",
+  "{0} · {1} (servidor)": "{0} · {1} (server)",
+  "{0} (este aparelho)": "{0} (this device)",
+  "{0} (servidor)": "{0} (server)"
 }
