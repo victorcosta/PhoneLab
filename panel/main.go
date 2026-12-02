@@ -378,8 +378,9 @@ type Battery struct {
 	Cycles    int64   `json:"cycles"`           // -1 = sem dado
 	HealthEst bool    `json:"health_estimated"` // saúde pelo máximo que a bateria alcança (battery_health.go)
 	HealthAt  string  `json:"health_at,omitempty"`
-	Measuring bool    `json:"measuring"` // carga liberada até o fim para medir a saúde
-	Raw       int64   `json:"raw"`       // leitura do kernel; Capacity já vem na escala da saúde
+	Measuring bool    `json:"measuring"`           // carga liberada até o fim para medir a saúde
+	Raw       int64   `json:"raw"`                 // leitura do kernel; Capacity já vem na escala da saúde
+	Condition string  `json:"condition,omitempty"` // normal | desgastada | critico (pela saúde)
 }
 
 func readBattery() Battery {
@@ -401,6 +402,7 @@ func readBatteryBase() Battery {
 	if mock {
 		b := Battery{Present: true, Capacity: int64(60 + 8*math.Sin(float64(time.Now().Unix())/900)), Status: "Charging", Charging: true, VoltageV: 3.93, InputMA: 1200, Limit: chargeLimit(), LimitMode: "software", ChargerOK: true, HealthPct: -1, Cycles: -1}
 		fillHealth(&b, b.Capacity)
+		b.Condition = healthCondition(b.HealthPct)
 		return b
 	}
 	var b Battery
@@ -442,6 +444,7 @@ func readBatteryBase() Battery {
 		}
 	}
 	fillHealth(&b, c)
+	b.Condition = healthCondition(b.HealthPct)
 	return b
 }
 
@@ -1055,6 +1058,10 @@ func handleBatteryLimit(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&body)
 	if body.Limit < 50 || body.Limit > 100 {
 		writeErr(w, 400, "o limite precisa estar entre 50% e 100%")
+		return
+	}
+	if measuring() {
+		writeErr(w, 409, "medindo a saúde da bateria: o limite volta sozinho quando a medição terminar")
 		return
 	}
 	cfg.ChargeLimit = body.Limit

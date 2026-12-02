@@ -362,6 +362,15 @@ function svcBadge(s) {
   if (s.active === "activating" || s.active === "reloading") return `<span class="badge warn"><span class="dot"></span>iniciando</span>`;
   return `<span class="badge"><span class="dot"></span>parado</span>`;
 }
+const CONDITION_TEXT = {
+  normal: "Condição normal: a bateria está boa para ficar na tomada.",
+  desgastada: "Desgastada: ela segura menos carga, então numa queda de energia o servidor fica ligado por menos tempo. Fique de olho no inchaço.",
+  critico: "Crítica: baterias assim têm mais risco de inchar. Verifique se a tampa ou a tela está levantando e considere trocar.",
+};
+function condBadge(c) {
+  const m = { normal: ["good", "Normal"], desgastada: ["warn", "Desgastada"], critico: ["bad", "Crítico"] }[c];
+  return m ? `<span class="badge ${m[0]}">${m[1]}</span>` : "";
+}
 function batStatus(b) {
   return { Charging: "Carregando", Discharging: "Descarregando", Full: "Cheia", "Not charging": "Sem carregar" }[b.status] || b.status || "—";
 }
@@ -463,7 +472,7 @@ pages.home = async function () {
     const b = sum.battery;
     if (b.present) {
       $("#h-bat").innerHTML = `${b.capacity}<small>%</small>`;
-      $("#h-bat-f").innerHTML = (b.charging ? icon("bolt").replace("<i ", '<i style="width:12px;height:12px;vertical-align:-1px;color:var(--good)" ') + " " : "") + esc(b.paused ? "Pausada no limite" : batStatus(b)) + (b.limit < 100 ? ` · limite ${b.limit}%` : "") + (b.temp_c >= 0 ? ` · ${nf1.format(b.temp_c)} °C` : "");
+      $("#h-bat-f").innerHTML = (b.charging ? icon("bolt").replace("<i ", '<i style="width:12px;height:12px;vertical-align:-1px;color:var(--good)" ') + " " : "") + esc(b.paused ? "Pausada no limite" : batStatus(b)) + (b.limit < 100 ? ` · limite ${b.limit}%` : "") + (b.temp_c >= 0 ? ` · ${nf1.format(b.temp_c)} °C` : "") + (b.condition && b.condition !== "normal" ? " " + condBadge(b.condition) : "");
       const bb = $("#h-bat-b"); bb.style.width = b.capacity + "%";
       bb.style.background = b.capacity < 20 ? "var(--bad)" : b.charging ? "var(--good)" : "var(--accent)";
     } else { $("#h-bat").textContent = "—"; $("#h-bat-f").textContent = "Sem leitura"; }
@@ -543,7 +552,7 @@ pages.sistema = async function () {
     const dp = sum.disk.total ? 100 * sum.disk.used / sum.disk.total : 0;
     $("#s-disk").innerHTML = `<div class="stat"><div class="value" style="margin-top:0">${nf1.format(dp)}<small>% usado</small></div><div class="foot">${fmtBytes(sum.disk.used)} de ${fmtBytes(sum.disk.total)} · ${fmtBytes(sum.disk.total - sum.disk.used)} livres</div><div class="bar"><span style="width:${dp}%;background:${dp > 90 ? "var(--bad)" : "var(--accent)"}"></span></div></div>`;
     if (b.present) {
-      $("#s-bat-badge").innerHTML = b.paused ? `<span class="badge">${icon("check")}Pausada no limite</span>` : b.charging ? `<span class="badge good">${icon("bolt")}${esc(batStatus(b))}</span>` : `<span class="badge">${esc(batStatus(b))}</span>`;
+      $("#s-bat-badge").innerHTML = b.paused ? `<span class="badge">${icon("check")}Pausada no limite</span>` : b.charging ? `<span class="badge good">${icon("bolt")}${esc(batStatus(b))}</span>` : `<span class="badge ${b.status === "Discharging" ? "warn" : ""}">${b.status === "Discharging" ? icon("battery") : ""}${esc(batStatus(b))}</span>`;
       $("#s-bat").innerHTML = `
         <div class="kv">
           <div><span class="k">Carga</span><span class="v">${b.capacity}%${b.health_estimated ? ` <span class="muted-sm">(leitura do kernel: ${b.raw}%)</span>` : ""}</span></div>
@@ -551,20 +560,20 @@ pages.sistema = async function () {
           <div><span class="k">Corrente de entrada</span><span class="v">${nf.format(b.input_ma)} mA</span></div>
           ${b.temp_c >= 0 ? `<div><span class="k">Temperatura <span class="muted-sm">(estimada)</span></span><span class="v" style="color:${b.temp_c >= 45 ? "var(--bad)" : b.temp_c >= 40 ? "var(--warn)" : "inherit"}">${nf1.format(b.temp_c)} °C</span></div>` : ""}
           ${b.device_c >= 0 ? `<div><span class="k">Interior do aparelho</span><span class="v">${nf1.format(b.device_c)} °C</span></div>` : ""}
-          ${b.health_pct >= 0 ? `<div><span class="k">Saúde da bateria${b.health_estimated ? ` <span class="muted-sm">(estimada)</span>` : ""}</span><span class="v">${nf1.format(b.health_pct)}%${b.cycles >= 0 ? ` · ${nf.format(b.cycles)} ciclos` : ""}</span></div>` : ""}
+          ${b.health_pct >= 0 ? `<div><span class="k">Saúde da bateria${b.health_estimated ? ` <span class="muted-sm">(estimada)</span>` : ""}</span><span class="v">${nf1.format(b.health_pct)}%${b.cycles >= 0 ? ` · ${nf.format(b.cycles)} ciclos` : ""} ${condBadge(b.condition)}</span></div>` : ""}
           ${b.thermal ? `<div><span class="k">Estado térmico</span><span class="v">${b.thermal === "normal" ? `<span class="badge good">normal</span>` : `<span class="badge bad">${esc(b.thermal)}</span>`}</span></div>` : ""}
         </div>
         ${b.limit_mode ? `<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px">
           <b style="font-weight:600">Limite de carga</b>
-          <div class="muted" style="font-size:12px;margin-bottom:10px">${b.limit >= 100 ? "Carrega até 100%." : `Para de carregar em ${b.limit}% e volta em ${b.limit - 5}%. Ligado na tomada o tempo todo, isso preserva a bateria.`}${b.limit_mode === "tensao" ? " (modo aproximado: este kernel não permite pausar a carga)" : ""}</div>
-          <div class="seg" id="s-lim">${[60, 70, 80, 90, 100].map(v => `<button data-l="${v}" class="${b.limit === v ? "on" : ""}">${v === 100 ? "Sem limite" : v + "%"}</button>`).join("")}</div>
+          <div class="muted" style="font-size:12px;margin-bottom:10px">${b.measuring ? (b.limit >= 100 ? "Medindo a saúde da bateria: a carga vai até o fim." : `Medindo a saúde da bateria: o limite volta para ${b.limit}% quando a bateria encher.`) : b.limit >= 100 ? "Carrega até 100%." : `Para de carregar em ${b.limit}% e volta em ${b.limit - 5}%. Ligado na tomada o tempo todo, isso preserva a bateria.`}${b.limit_mode === "tensao" ? " (modo aproximado: este kernel não permite pausar a carga)" : ""}</div>
+          <div class="seg" id="s-lim">${[60, 70, 80, 90, 100].map(v => `<button data-l="${v}" class="${(b.measuring ? v === 100 : b.limit === v) ? "on" : ""}" ${b.measuring ? "disabled" : ""}>${v === 100 ? "Sem limite" : v + "%"}</button>`).join("")}</div>
         </div>` : ""}
         ${b.limit_mode === "software" || b.health_estimated ? `<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px">
           <b style="font-weight:600">Saúde da bateria</b>
           <div class="muted" style="font-size:12px;margin-bottom:10px">${b.measuring
             ? "Medindo: a carga foi liberada até o fim. Quando o carregador avisar que encheu, o painel guarda a medição e volta ao seu limite (até 6 horas)."
             : b.health_estimated
-              ? `Carregada até o fim, a bateria chega a ${nf1.format(b.health_pct)}% — esse é o novo 100% do painel, e o limite de carga vale nessa escala. Medida em ${new Date(b.health_at).toLocaleDateString(LOCALE)}. Estimativa: este aparelho calcula a carga pela tensão.`
+              ? `${CONDITION_TEXT[b.condition] || ""} Carregada até o fim, a bateria chega a ${nf1.format(b.health_pct)}% — esse é o novo 100% do painel, e o limite de carga vale nessa escala. Medida em ${new Date(b.health_at).toLocaleDateString(LOCALE)}. Estimativa: este aparelho calcula a carga pela tensão.`
               : "Carrega a bateria até o fim uma vez para descobrir até onde ela chega. Esse máximo vira o novo 100% do painel, como a saúde da bateria do iPhone."}</div>
           <div class="form-row">
             ${b.measuring ? `<button class="btn" data-m="cancel">Cancelar medição</button>` : b.limit_mode === "software" ? `<button class="btn" data-m="start">${b.health_estimated ? "Medir de novo" : "Medir saúde da bateria"}</button>` : ""}

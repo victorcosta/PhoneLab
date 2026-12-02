@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.4
+
+- Saúde da bateria com condição, como no iPhone: **Normal** (80% ou mais), **Desgastada** (70–79%) e **Crítico** (abaixo de 70%), com aviso pelo ntfy quando piora.
+- Medindo a saúde, o limite aparece em "Sem limite" e fica travado; ao terminar, volta sozinho ao limite escolhido.
+- Selo "Descarregando" com cor própria.
+
 ## v0.4.3
 
 - Bateria: "Pausada no limite" só aparece com o carregador conectado (sem cabo, mostra "Descarregando").

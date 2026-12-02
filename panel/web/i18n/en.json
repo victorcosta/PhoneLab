@@ -588,5 +588,15 @@
   "{0} · {1} (este aparelho)": "{0} · {1} (this device)",
   "{0} · {1} (servidor)": "{0} · {1} (server)",
   "{0} (este aparelho)": "{0} (this device)",
-  "{0} (servidor)": "{0} (server)"
+  "{0} (servidor)": "{0} (server)",
+  "Normal": "Normal",
+  "Desgastada": "Worn",
+  "Crítico": "Critical",
+  "Condição normal: a bateria está boa para ficar na tomada.": "Normal condition: the battery is fine to stay plugged in.",
+  "Desgastada: ela segura menos carga, então numa queda de energia o servidor fica ligado por menos tempo. Fique de olho no inchaço.": "Worn: it holds less charge, so during a power outage the server stays on for less time. Keep an eye out for swelling.",
+  "Crítica: baterias assim têm mais risco de inchar. Verifique se a tampa ou a tela está levantando e considere trocar.": "Critical: batteries like this are more likely to swell. Check whether the back or the screen is lifting and consider replacing it.",
+  "Medindo a saúde da bateria: a carga vai até o fim.": "Measuring battery health: charging goes all the way.",
+  "Medindo a saúde da bateria: o limite volta para {#0}% quando a bateria encher.": "Measuring battery health: the limit goes back to {0}% when the battery is full.",
+  "medindo a saúde da bateria: o limite volta sozinho quando a medição terminar": "measuring battery health: the limit comes back by itself when the measurement ends",
+  "{0} Carregada até o fim, a bateria chega a {#1}% — esse é o novo 100% do painel, e o limite de carga vale nessa escala. Medida em {2}. Estimativa: este aparelho calcula a carga pela tensão.": "{0} Fully charged, the battery reaches {1}% — that is the panel's new 100%, and the charge limit uses this scale. Measured on {2}. Estimate: this device calculates the charge from voltage."
 }

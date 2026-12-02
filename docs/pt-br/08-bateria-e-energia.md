@@ -35,7 +35,16 @@ Dicas: deixe o aparelho num lugar ventilado, fora do sol, longe do roteador (que
 
 Funciona como no iPhone: o painel descobre **até onde a bateria consegue carregar**. Se, carregada até o fim (o carregador avisa que encheu), ela só chega a 82%, a saúde é **82%** e esses 82% passam a ser o **novo 100%** do painel.
 
-- **Medir:** Sistema → Bateria → **Medir saúde da bateria**. O limite de carga fica desligado até a bateria encher (pode levar algumas horas) e depois volta sozinho. Sem limite de carga, o painel mede sozinho cada vez que a bateria enche.
+- **Medir:** Sistema → Bateria → **Medir saúde da bateria**. Durante a medição o limite aparece em **Sem limite** e não pode ser trocado; quando a bateria encher (pode levar algumas horas), ele volta sozinho para o que você tinha escolhido. Sem limite de carga, o painel mede sozinho cada vez que a bateria enche.
+- **Condição** (como no iPhone, com um degrau a mais por causa do inchaço):
+
+  | Saúde | Condição |
+  |---|---|
+  | 80% ou mais | **Normal**: boa para ficar na tomada |
+  | 70% a 79% | **Desgastada**: segura menos carga numa queda de energia; fique de olho no inchaço |
+  | Abaixo de 70% | **Crítico**: mais risco de inchar; verifique a tampa e a tela e considere trocar |
+
+  Com o ntfy instalado, o painel avisa uma vez quando a condição piora.
 - **Escala nova:** a porcentagem do painel vira `leitura do kernel ÷ saúde × 100`. A leitura original continua aparecendo em letra pequena.
 - **Limite de carga na escala nova:** com saúde de 82%, o limite de 80% pausa a carga quando o kernel lê 65,6% (80% de 82). O celular guarda menos carga para quando faltar energia, mas é o que a regra de três manda.
 - **Precisão:** o painel usa a mediana das últimas 5 medições. Em aparelhos sem medidor de carga (como o Nexus 5) o kernel calcula a % pela tensão, então o número é uma **estimativa** e aparece marcado assim.

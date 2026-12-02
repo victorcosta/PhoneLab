@@ -35,7 +35,16 @@ Tips: keep the device in a ventilated spot, out of the sun, away from the router
 
 It works like on the iPhone: the panel finds out **how far the battery can charge**. If, charged to the end (the charger reports full), it only reaches 82%, health is **82%** and that 82% becomes the panel's **new 100%**.
 
-- **Measure:** System → Battery → **Measure battery health**. The charge limit stays off until the battery is full (it may take a few hours) and then comes back by itself. With no charge limit, the panel measures by itself every time the battery fills up.
+- **Measure:** System → Battery → **Measure battery health**. During the measurement the limit shows **No limit** and can't be changed; when the battery is full (it may take a few hours), it goes back by itself to what you had chosen. With no charge limit, the panel measures by itself every time the battery fills up.
+- **Condition** (like on the iPhone, with one extra step because of swelling):
+
+  | Health | Condition |
+  |---|---|
+  | 80% or more | **Normal**: fine to stay plugged in |
+  | 70% to 79% | **Worn**: holds less charge during a power outage; keep an eye out for swelling |
+  | Below 70% | **Critical**: higher risk of swelling; check the back and the screen and consider replacing it |
+
+  With ntfy installed, the panel notifies you once when the condition gets worse.
 - **New scale:** the panel percentage becomes `kernel reading ÷ health × 100`. The original reading still shows in small print.
 - **Charge limit on the new scale:** with 82% health, the 80% limit pauses charging when the kernel reads 65.6% (80% of 82). The phone keeps less charge for power outages, but that's what the rule of three says.
 - **Accuracy:** the panel uses the median of the last 5 measurements. On devices without a fuel gauge (like the Nexus 5) the kernel calculates the % from voltage, so the number is an **estimate** and is labeled as such.

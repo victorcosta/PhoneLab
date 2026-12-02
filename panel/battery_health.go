@@ -26,6 +26,39 @@ type batState struct {
 	Samples   []fullSample `json:"samples"`
 	Measuring bool         `json:"measuring"` // carga liberada até o fim para medir
 	Since     time.Time    `json:"since"`
+	Notified  string       `json:"notified"` // última condição avisada pelo ntfy
+}
+
+// healthCondition: faixas da Apple (80% = fim da vida útil projetada) e uma a mais para
+// o risco que importa num servidor na tomada, o inchaço.
+func healthCondition(pct float64) string {
+	switch {
+	case pct < 0:
+		return ""
+	case pct >= 80:
+		return "normal"
+	case pct >= 70:
+		return "desgastada"
+	}
+	return "critico"
+}
+
+var conditionRank = map[string]int{"": 0, "normal": 0, "desgastada": 1, "critico": 2}
+
+// avisa uma vez quando a condição piora. Chamar com batMu.
+func notifyCondition() {
+	c := healthCondition(estimatedHealth())
+	if c == "" || dev.BatteryHealth != nil {
+		return
+	}
+	if conditionRank[c] > conditionRank[bat.Notified] {
+		msg := map[string]string{
+			"desgastada": "A saúde estimada da bateria caiu para a faixa \"desgastada\": numa queda de energia o servidor fica ligado por menos tempo. Fique de olho no inchaço.",
+			"critico":    "A saúde estimada da bateria está crítica. Baterias assim têm mais risco de inchar: verifique se a tampa ou a tela está levantando e considere trocar.",
+		}[c]
+		go notify("Bateria "+map[string]string{"desgastada": "desgastada", "critico": "crítica"}[c], msg, "battery,warning")
+	}
+	bat.Notified = c // melhorou (bateria nova, nova medição): volta a avisar se piorar de novo
 }
 
 const (
@@ -127,6 +160,7 @@ func trackFull(raw int64, rawOK bool) {
 	}
 	inFull = full
 	if changed {
+		notifyCondition()
 		saveBatState()
 	}
 }
