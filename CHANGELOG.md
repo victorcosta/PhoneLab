@@ -1,5 +1,9 @@
 # Changelog
 
+## Próxima versão
+
+- Ajustes → **Pasta compartilhada (Samba)**: escolha o nome de uma pasta em `/srv` e abra direto no Finder, no Explorador do Windows ou no app Arquivos do celular (`smb://<servidor>.lan/<pasta>`). O painel instala o Samba, gera a senha e libera a porta 445 só no Wi-Fi. Sem acesso de convidado, só SMB2 ou mais novo e sem seguir links para fora da pasta.
+
 ## v0.4.8
 
 - DNS → **Desempenho** (aba nova): servidores de consulta (escolhas prontas ou personalizados, testados antes de trocar), cache otimista, limite de consultas, medição do tempo do DNS e limpeza do cache.

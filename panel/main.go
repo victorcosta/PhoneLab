@@ -1199,6 +1199,7 @@ func main() {
 	go historySaver()
 	go powerKeeper()
 	go wgKeeper()
+	go smbKeeper()
 	go netKeeper()
 	if !mock {
 		go speedKeeper()
@@ -1247,6 +1248,8 @@ func main() {
 	mux.HandleFunc("POST /api/wireguard", requireAuth(handleWGSetup))
 	mux.HandleFunc("POST /api/wireguard/peers", requireAuth(handleWGAdd))
 	mux.HandleFunc("POST /api/wireguard/peers/{ip}/remove", requireAuth(handleWGRemove))
+	mux.HandleFunc("GET /api/samba", requireAuth(handleSMB))
+	mux.HandleFunc("POST /api/samba", requireAuth(handleSMBSetup))
 	mux.HandleFunc("GET /api/https/root.crt", requireAuth(handleRootCert))
 	registerExtra(mux)
 	mux.Handle("/", files)

@@ -1333,6 +1333,11 @@ pages.ajustes = async function () {
       </div>
 
       <div class="card">
+        <div class="card-head"><h2>${icon("folder")} Pasta compartilhada (Samba)</h2><span class="badge" id="smb-badge">…</span></div>
+        <div id="smb-body"><div class="skeleton" style="padding:10px 0">Carregando…</div></div>
+      </div>
+
+      <div class="card">
         <div class="card-head"><h2>${icon("cpu")} Diagnóstico do aparelho</h2></div>
         <p class="muted-sm" style="margin:0 0 12px">Junta os dados de bateria, carregador, sensores e tela num texto pronto para o relato de aparelho no GitHub, com um rascunho de perfil. Ajuda a trazer suporte completo para o seu celular.</p>
         <button class="btn" id="dg-go">${icon("search")}Gerar relato</button>
@@ -1523,6 +1528,33 @@ pages.ajustes = async function () {
     };
   };
   loadWG().catch(err => { $("#wg-body").innerHTML = `<div class="output err">${esc(err.message)}</div>`; });
+  const loadSMB = async () => {
+    const g = await api("/api/samba");
+    if (route.current !== "ajustes") return;
+    $("#smb-badge").textContent = g.enabled ? "ligado" : "desligado"; $("#smb-badge").classList.toggle("good", g.enabled);
+    $("#smb-body").innerHTML = `
+      <p class="muted-sm" style="margin:0 0 12px">Abra uma pasta do servidor direto no Finder, no Explorador do Windows ou no app Arquivos do celular, só aqui na rede de casa. A pasta fica em <span class="mono">/srv/</span><b>nome</b>.</p>
+      <div class="form-row">
+        <input id="smb-folder" placeholder="Nome da pasta (ex.: arquivos)" value="${esc(g.folder || "")}" style="flex:1;min-width:200px" autocapitalize="off" spellcheck="false" ${g.enabled ? "disabled" : ""}>
+        <button class="btn ${g.enabled ? "" : "primary"}" id="smb-toggle">${g.enabled ? "Desligar" : "Ligar"}</button>
+      </div>
+      ${g.enabled ? `
+        <div class="row"><div><b style="font-weight:600">Mac e iPhone</b><div class="muted-sm mono">smb://${esc(g.host)}/${esc(g.folder)}</div></div></div>
+        <div class="row"><div><b style="font-weight:600">Windows</b><div class="muted-sm mono">\\\\${esc(g.host)}\\${esc(g.folder)}</div></div></div>
+        <div class="row"><div><b style="font-weight:600">Pelo IP</b><div class="muted-sm mono">smb://${esc(g.ip)}/${esc(g.folder)}</div></div></div>
+        <div class="row"><div><b style="font-weight:600">Login</b><div class="muted-sm">Usuário <span class="mono">${esc(g.user)}</span> · senha <span class="mono">${esc(g.password || "")}</span></div></div></div>
+        <p class="muted-sm" style="margin:10px 0 0">Para trocar de pasta, desligue, mude o nome e ligue de novo. Os arquivos não são apagados.</p>` : ""}`;
+    $("#smb-toggle").onclick = async () => {
+      const on = !g.enabled;
+      if (!on && !confirm("Desligar a pasta compartilhada?\n\nOs aparelhos deixam de acessar a pasta. Os arquivos continuam no servidor.")) return;
+      $("#smb-toggle").disabled = true;
+      if (on) toast("Ligando… na primeira vez instala o Samba, pode levar um minuto");
+      try { await api("/api/samba", { body: { on, folder: $("#smb-folder").value } }); toast(on ? "Pasta compartilhada ligada" : "Pasta compartilhada desligada"); }
+      catch (err) { toast(err.message, true); }
+      loadSMB().catch(() => { });
+    };
+  };
+  loadSMB().catch(err => { $("#smb-body").innerHTML = `<div class="output err">${esc(err.message)}</div>`; });
   $("#dg-go").onclick = async () => {
     const btn = $("#dg-go"); btn.disabled = true;
     try {
