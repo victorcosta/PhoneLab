@@ -170,8 +170,10 @@ func smbKeeper() {
 	defer smbMu.Unlock()
 	loadSMB()
 	if smb.Enabled && !mock {
-		if _, err := os.Stat(smbConf); err != nil {
+		if _, err := os.Stat(smbConf); err != nil || smb.Password == "" {
 			if err := smbApply(); err != nil {
+				log.Printf("Samba: %v", err)
+			} else if err := saveSMB(); err != nil { // a senha pode ter sido gerada agora
 				log.Printf("Samba: %v", err)
 			}
 		}
