@@ -778,6 +778,7 @@ type Service struct {
 	Sub    string  `json:"sub"`
 	Since  string  `json:"since"`
 	MemMB  float64 `json:"mem_mb"`
+	Disk   int64   `json:"disk_bytes,omitempty"` // espaço dos dados, quando o painel sabe medir
 	Exists bool    `json:"exists"`
 }
 
@@ -792,6 +793,9 @@ func serviceNames() []string {
 			names = append(names, a.Service)
 			seen[a.Service] = true
 		}
+	}
+	if smbOn.Load() && !seen["phonelab-smb"] {
+		names = append(names, "phonelab-smb")
 	}
 	return names
 }
@@ -843,7 +847,13 @@ func listServices() []Service {
 	var wg sync.WaitGroup
 	for i, n := range names {
 		wg.Add(1)
-		go func(i int, n string) { defer wg.Done(); out[i] = serviceInfo(n) }(i, n)
+		go func(i int, n string) {
+			defer wg.Done()
+			out[i] = serviceInfo(n)
+			if n == "phonelab-smb" {
+				out[i].Disk = smbDiskBytes()
+			}
+		}(i, n)
 	}
 	wg.Wait()
 	return out

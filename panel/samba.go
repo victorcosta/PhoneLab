@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -40,6 +41,12 @@ type smbState struct {
 var (
 	smbMu sync.Mutex
 	smb   smbState
+	smbOn atomic.Bool // cópia de smb.Enabled para Serviços, sem esperar o smbMu (ligar pode levar minutos)
+
+	smbDuMu    sync.Mutex
+	smbDuDir   string // pasta medida (cópia, pelo mesmo motivo do smbOn)
+	smbDuBytes int64
+	smbDuAt    time.Time
 	// só um nome simples: nada de "/", "..", nem caminho fora de /srv
 	reSmbFolder = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$`)
 )
@@ -169,6 +176,10 @@ func smbKeeper() {
 	smbMu.Lock()
 	defer smbMu.Unlock()
 	loadSMB()
+	smbOn.Store(smb.Enabled)
+	smbDuMu.Lock()
+	smbDuDir, smbDuAt = filepath.Join(smbRoot, smb.Folder), time.Time{}
+	smbDuMu.Unlock()
 	if smb.Enabled && !mock {
 		if _, err := os.Stat(smbConf); err != nil || smb.Password == "" {
 			if err := smbApply(); err != nil {
@@ -230,5 +241,25 @@ func handleSMBSetup(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	smbOn.Store(smb.Enabled)
+	smbDuMu.Lock()
+	smbDuDir, smbDuAt = filepath.Join(smbRoot, smb.Folder), time.Time{}
+	smbDuMu.Unlock()
 	writeJSON(w, map[string]bool{"ok": true})
+}
+
+// smbDiskBytes é o tamanho da pasta compartilhada; o du é lento no celular, então vale por 10 min.
+func smbDiskBytes() int64 {
+	smbDuMu.Lock()
+	defer smbDuMu.Unlock()
+	if !smbDuAt.IsZero() && time.Since(smbDuAt) < 10*time.Minute {
+		return smbDuBytes
+	}
+	if mock {
+		smbDuBytes = 1288490188 // 1,2 GB
+	} else {
+		smbDuBytes = duBytes(smbDuDir)
+	}
+	smbDuAt = time.Now()
+	return smbDuBytes
 }

@@ -346,6 +346,7 @@ const SVC_NAMES = {
   adguardhome: "AdGuard Home", caddy: "Caddy", netdata: "Netdata", painel: "Painel",
   carga: "Corrente de carga", nftables: "Firewall", sshd: "SSH", NetworkManager: "Rede (Wi-Fi)", phonelab: "PhoneLab",
   filebrowser: "File Browser", syncthing: "Syncthing", memos: "Memos", ntfy: "ntfy", radicale: "Radicale", navidrome: "Navidrome", forgejo: "Forgejo",
+  "phonelab-smb": "Pasta compartilhada (Samba)",
 };
 const SVC_WARN = {
   adguardhome: "Parar o AdGuard derruba o DNS da casa: nenhum aparelho vai conseguir abrir sites até ele voltar.",
@@ -1020,7 +1021,7 @@ pages.servicos = async function () {
       <div class="svc" data-name="${esc(s.name)}">
         <div class="info">
           <b>${esc(SVC_NAMES[s.name] || s.name)}</b> <span class="muted mono" style="font-size:12px">${esc(s.name)}</span>
-          <small>${s.exists ? esc(s.desc || "") + (s.active === "active" && s.since ? " · ativo " + since(s.since) : "") + (s.mem_mb ? ` · ${nf1.format(s.mem_mb)} MB` : "") : "Serviço não encontrado neste sistema"}</small>
+          <small>${s.exists ? esc(s.desc || "") + (s.active === "active" && s.since ? " · ativo " + since(s.since) : "") + (s.mem_mb ? ` · ${nf1.format(s.mem_mb)} MB de memória` : "") + (s.disk_bytes ? ` · ${fmtBytes(s.disk_bytes)} em disco` : "") : "Serviço não encontrado neste sistema"}</small>
         </div>
         ${svcBadge(s)}
         <div class="actions">${s.exists ? `
