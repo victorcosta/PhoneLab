@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.10
+
+- Ajustes → Pasta compartilhada: botão **QR para o iPhone**. A câmera lê o código e o app Arquivos abre em "Conectar ao Servidor" com o endereço pronto (pelo IP); o login aparece embaixo para digitar uma vez. Ligar a pasta instala o `qrencode` se faltar.
+
 ## v0.4.9
 
 - Ajustes → **Pasta compartilhada (Samba)**: escolha o nome de uma pasta em `/srv` e abra direto no Finder, no Explorador do Windows ou no app Arquivos do celular (`smb://<servidor>.lan/<pasta>`). O painel instala o Samba, gera a senha e libera a porta 445 só no Wi-Fi. Sem acesso de convidado, só SMB2 ou mais novo e sem seguir links para fora da pasta.

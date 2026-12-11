@@ -1544,7 +1544,12 @@ pages.ajustes = async function () {
         <div class="row"><div><b style="font-weight:600">Windows</b><div class="muted-sm mono">\\\\${esc(g.host)}\\${esc(g.folder)}</div></div></div>
         <div class="row"><div><b style="font-weight:600">Pelo IP</b><div class="muted-sm mono">smb://${esc(g.ip)}/${esc(g.folder)}</div></div></div>
         <div class="row"><div><b style="font-weight:600">Login</b><div class="muted-sm">Usuário <span class="mono">${esc(g.user)}</span> · senha <span class="mono">${esc(g.password || "")}</span></div></div></div>
+        <div class="form-row" style="margin-top:10px"><button class="btn" id="smb-qr">QR para o iPhone</button></div>
         <p class="muted-sm" style="margin:10px 0 0">Para trocar de pasta, desligue, mude o nome e ligue de novo. Os arquivos não são apagados.</p>` : ""}`;
+    const qrBtn = $("#smb-qr");
+    if (qrBtn) qrBtn.onclick = () => modal("Abrir a pasta no iPhone", `<p class="muted-sm" style="margin:0 0 10px">Aponte a <b>câmera</b> do iPhone para o código e toque no link. O app <b>Arquivos</b> abre em <b>Conectar ao Servidor</b>. Escolha <b>Usuário Registrado</b> e digite o login abaixo. O iPhone guarda e não pede de novo.</p>
+      ${g.qr ? `<div style="background:#fff;padding:8px;border-radius:10px;max-width:260px;margin:0 auto">${g.qr}</div>` : `<div class="notice">${icon("alert")}<div>Não consegui gerar o QR. No app Arquivos: <b>⋯</b> → <b>Conectar ao Servidor</b> e digite o endereço abaixo.</div></div>`}
+      <p class="muted-sm" style="margin:10px 0 0;text-align:center"><span class="mono">${esc(g.url)}</span><br>Usuário <span class="mono">${esc(g.user)}</span> · senha <span class="mono">${esc(g.password || "")}</span></p>`);
     $("#smb-toggle").onclick = async () => {
       const on = !g.enabled;
       if (!on && !confirm("Desligar a pasta compartilhada?\n\nOs aparelhos deixam de acessar a pasta. Os arquivos continuam no servidor.")) return;

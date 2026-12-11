@@ -115,6 +115,9 @@ func smbApply() error {
 			return errors.New("não consegui instalar o Samba: " + strings.TrimSpace(out))
 		}
 	}
+	if _, err := exec.LookPath("qrencode"); err != nil {
+		run(2*time.Minute, "apk", "add", "-q", "--no-progress", "libqrencode-tools") // só para o QR do iPhone; sem ele o painel mostra o texto
+	}
 	if _, err := run(10*time.Second, "id", smbUser); err != nil {
 		if out, err := run(10*time.Second, "adduser", "-S", "-D", "-H", "-h", "/nonexistent", "-s", "/sbin/nologin", smbUser); err != nil {
 			return errors.New("usuário: " + strings.TrimSpace(out))
@@ -200,6 +203,13 @@ func handleSMB(w http.ResponseWriter, r *http.Request) {
 		if mock {
 			out["password"] = "(exemplo)"
 		}
+		// Pelo IP: funciona mesmo se o iPhone não usar o AdGuard. Sem login no link: o app Arquivos ignora e pede mesmo assim.
+		host := hostIP(cfg.Interface)
+		if host == "" {
+			host = domain()
+		}
+		out["url"] = "smb://" + host + "/" + smb.Folder
+		out["qr"] = qrSVG(out["url"].(string))
 	}
 	writeJSON(w, out)
 }
